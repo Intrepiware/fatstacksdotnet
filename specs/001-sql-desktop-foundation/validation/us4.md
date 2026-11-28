@@ -33,3 +33,21 @@ because Microsoft.WindowsDesktop.App is unavailable. Target-platform execution i
 
 The owner confirmed that the focused ReconciliationJourneyTests suite passed on Windows.
 This completes the interactive Windows verification for T133.
+
+## T137 current-build visual and in-place update verification
+
+The owner reran the focused `ReconciliationJourneyTests` suite against the current Windows
+Debug build. All 7 cases passed, with 0 failed and 0 skipped; the reported duration was 59.812
+seconds. This is owner-reported execution evidence. It covers the repeated-posting journey,
+keyboard and mouse status changes, matching lower-detail markers, stale-update behavior,
+selection after refresh, and restart persistence.
+
+Centering, clipping, and visible scroll-position checks remain unverified. The output does not
+record a Windows display scale or the manual marker review. The T133 result above remains
+historical evidence. Together, these automated results do not close the visual part of T137.
+
+To finish T137, record the Windows version, current application build, and display scale. Check
+the blank, R, and checkmark markers in both the register and lower details for centering,
+clipping, tooltips, and accessible names. With repeated postings in one account, make consecutive
+Space/R/C/U and Up/Down changes. Confirm that each confirmed change retains the selected line and
+visible scroll position and that balances and the matching lower-detail marker remain correct.

@@ -83,6 +83,26 @@ public sealed class ConnectionTests
         await db.ExecuteAsync("IF OBJECT_ID('dbo.Book') IS NOT NULL THROW 51001,'Unexpected schema alteration',1;");
     }
     [TestMethod]
+    public async Task SequenceOnlyDatabaseIsUnrelatedAndInitializationMakesNoChanges()
+    {
+        await using var db = await Fixtures.BookDatabaseFixture.CreateAsync();
+        await db.ExecuteAsync("CREATE SEQUENCE dbo.UnrelatedSequence AS bigint START WITH 1 INCREMENT BY 1;");
+        var result = await db.Setup().InitializeAsync(db.Settings, new("Test", "USD", "UTC"));
+        Assert.IsFalse(result.IsSuccess, "A user-created sequence must prevent initialization of an unrelated database.");
+        await db.ExecuteAsync("""
+            IF OBJECT_ID(N'dbo.UnrelatedSequence', N'SO') IS NULL
+                THROW 51004, 'The unrelated sequence was removed', 1;
+            IF OBJECT_ID(N'dbo.Book', N'U') IS NOT NULL OR OBJECT_ID(N'dbo.SchemaVersion', N'U') IS NOT NULL
+                THROW 51005, 'Initialization created application tables', 1;
+            IF EXISTS (
+                SELECT 1
+                FROM sys.objects
+                WHERE is_ms_shipped = 0
+                  AND object_id <> OBJECT_ID(N'dbo.UnrelatedSequence', N'SO'))
+                THROW 51006, 'Initialization created an unrelated or migration object', 1;
+            """);
+    }
+    [TestMethod]
     public async Task CompatibleSchemaWithoutBookCanFinishSetup()
     {
         await using var db = await Fixtures.BookDatabaseFixture.CreateAsync();

@@ -33,7 +33,7 @@ public sealed class DatabaseSetup : IDatabaseSetup
             await using var connection = opened.Connection;
             await using (var inspect = connection.CreateCommand())
             {
-                inspect.CommandText = "SELECT CASE WHEN OBJECT_ID('dbo.SchemaVersion','U') IS NOT NULL THEN 1 WHEN EXISTS (SELECT 1 FROM sys.objects WHERE is_ms_shipped=0 AND type IN ('U','V','P','FN','IF','TF')) THEN 2 ELSE 0 END";
+                inspect.CommandText = "SELECT CASE WHEN OBJECT_ID('dbo.SchemaVersion','U') IS NOT NULL THEN 1 WHEN EXISTS (SELECT 1 FROM sys.objects WHERE is_ms_shipped=0 AND type IN ('U','V','P','FN','IF','TF','SO')) THEN 2 ELSE 0 END";
                 var state = Convert.ToInt32(await inspect.ExecuteScalarAsync(cancellationToken), System.Globalization.CultureInfo.InvariantCulture);
                 if (state == 2)
                     return OperationResult<BookInfo>.Fail("The selected database contains an unrelated or incomplete schema. No changes were made. Inspect it before explicit maintenance.");

@@ -1,6 +1,6 @@
 # US2 register performance
 
-**Status** — Run 3 passed SC-008 with the revised SQL procedure.
+**Status** — Run 4 passed SC-008 against the current per-posting procedure. Earlier runs remain recorded below.
 
 The benchmark creates a disposable SQL test book with 100 accounts and 10,000 balanced
 entries. It uses the desktop app to select accounts, enter or clear search terms, and invoke
@@ -204,3 +204,32 @@ Test run summary: Passed!
   succeeded: 1
   skipped: 0
 ```
+
+## T136 current per-posting build benchmark — Run 4
+
+The owner ran the existing benchmark against the current Debug build and per-posting
+`ReadAccountRegister` procedure on the agreed Windows runner. This is owner-reported execution
+evidence, not a run performed by the agent. The representative fixture contained 100 accounts
+and 10,000 balanced entries. The benchmark does not clear SQL caches between runs. The agreed
+runner metadata above records a 12th Gen i7-12800H, 32 GB RAM, Windows 11 Professional 26H2,
+and local SQL Server placement; the new output does not restate or change those values.
+
+The solution build succeeded before the run. It reported one `MSB3101` warning because another
+process held the Infrastructure `AssemblyReference.cache` state file. This warning does not
+change the recorded benchmark result.
+
+| Operation | Run 4 within two seconds | Result |
+| --- | --- | --- |
+| Account selection | 20/20 | Pass |
+| Register search | 20/20 | Pass |
+| Register refresh | 20/20 | Pass |
+
+```text
+Account selection (ms): 361, 558, 504, 623, 692, 900, 586, 618, 500, 562, 388, 581, 377, 595, 347, 597, 536, 654, 520, 665
+Search (ms): 538, 562, 504, 596, 514, 588, 520, 627, 515, 607, 522, 593, 518, 601, 520, 598, 513, 574, 519, 581
+Refresh (ms): 674, 598, 691, 678, 666, 659, 668, 642, 660, 651, 671, 677, 705, 679, 651, 692, 684, 650, 676, 658
+```
+
+The focused benchmark test passed: 1 total, 1 succeeded, 0 failed, 0 skipped, with a reported
+duration of 47.743 seconds. Every operation exceeded the required minimum of 19 runs within
+two seconds. Run 4 closes T136 against the current per-posting build.

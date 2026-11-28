@@ -262,24 +262,24 @@ required for the complete feature.
 **Goal:** Change one line's reconciliation status independently while preserving financial values.
 
 **Independent test:** Exercise every pair of Uncleared/Reconciling/Cleared states across a
-transfer, then refresh/restart. Check Mixed for multiple selected-account lines and ensure
-financial edits reset only changed lines.
+transfer, then refresh/restart. Check separate rows and balances for repeated selected-account
+lines, and ensure financial edits reset only changed lines.
 
 ### Tests
 
-- [ ] T048 [P] [US4] Write SQL reconciliation tests in `tests/FatStacks.SqlTests/Reconciliation/ReconciliationTests.cs`. Cover all state pairs, status-only unchanged money/dates/accounts, stale versions, simultaneous whole-entry edits, and rollback if the parent update conflicts. Test financial reset and unchanged-line preservation through SaveJournalEntry (FR-017/021–023).
+- [x] T048 [P] [US4] Superseded by T130 and T133: SQL reconciliation coverage was updated for per-line register behavior; see `validation/us4.md`. The original test scope is retained here for history.
 
-- [ ] T049 [P] [US4] Write selected-account summary tests in `tests/FatStacks.Tests/Reconciliation/ReconciliationSummaryTests.cs`. Mixed is derived only from the selected account lines and never stored; test unrelated counter-account states and repeated lines (FR-022).
+- [x] T049 [P] [US4] Superseded by T129 and T133: per-line rows replace the proposed selected-account Mixed summary; repeated lines are covered by the updated register checks. See `validation/us4.md`.
 
 ### Implementation
 
-- [ ] T050 [US4] Implement `src/FatStacks.Infrastructure/Reconciliation/ReconciliationService.cs` with an ordinary EF transaction. Change one line status using its loaded version and touch the header timestamp using its loaded version; SaveChanges once, commit, and return refreshed versions. Roll back both on conflict; use no procedure (FR-017/021; D-003).
+- [x] T050 [US4] Superseded by T130: the book-scoped EF reconciliation service updates one line and its parent header transactionally, checks both loaded versions, and returns refreshed versions.
 
-- [ ] T051 [US4] Extend `database/sprocs/ReadAccountRegister.sql` and `src/FatStacks.Core/Reconciliation/ReconciliationSummary.cs` with the selected-account three-state/Mixed summary. Map 0 Uncleared, 1 Reconciling, 2 Cleared; persist no fourth state and change no balance calculation (FR-021/022).
+- [x] T051 [US4] Superseded by T129 and T132: the register returns individual posting statuses and details show a read-only per-line C marker; no stored or derived Mixed status is needed.
 
-- [ ] T052 [US4] Expose individual status controls in `src/FatStacks.Desktop/Views/JournalEditorWindow.xaml`, `src/FatStacks.Desktop/Views/EntryDetailsView.xaml`, and `src/FatStacks.Desktop/ViewModels/ReconciliationViewModel.cs`. Show individual values for Mixed and explain financially reset lines. Refresh using returned versions (FR-021–023).
+- [x] T052 [US4] Superseded by T131 and T132: the register row has the interactive status control and the lower details pane has read-only status markers. Financial reset explanations remain in the US3 editor flow.
 
-- [ ] T053 [US4] Automate independent status changes, Mixed details, financial resets, refresh, and restart in `tests/FatStacks.WindowsChecks/ReconciliationJourneyTests.cs`. Record SQL and Windows results in `specs/001-sql-desktop-foundation/validation/us4.md` (SC-005).
+- [x] T053 [US4] Superseded by T133: updated SQL and Windows verification covers per-line status changes, repeated lines, refresh, restart, conflicts, and rollback. See `validation/us4.md`.
 
 **Checkpoint:** Each account line keeps its own durable state; status updates preserve finances.
 
@@ -429,7 +429,7 @@ Add no new safety subsystem.
 
 - [x] T073 CRITICAL — F05: Complete the absent monetary journal implementation and tests from T037–047 in `src/FatStacks.Core/Journal/`, `database/types/`, `database/sprocs/SaveJournalEntry.sql`, `database/sprocs/DeleteJournalEntry.sql`, `StoredProcedureRepository`, and the Desktop editor/delete views. Verify boundary precision, balanced atomic writes, complete loaded-version checks, stable line IDs, permanent currency locking, reset statuses, retained drafts, pending-save exclusion, Continue, and confirmed deletion. Keep every procedure call in the shared repository. Use the specified SQL transactions without an uncertain-outcome framework per FR-013–020/023/028/029, US3/AC1–10, and plan: journal save/delete procedures (missing).
 
-- [ ] T074 CRITICAL — F06: Complete the absent reconciliation implementation and tests from T048–053 after journal maintenance works. Add `ReconciliationService`, `ReconciliationSummary`, the register summary, and individual Desktop status controls. Update one line and its header in an ordinary EF transaction using loaded versions. Verify independent states, Mixed derived only from selected-account lines, unchanged finances, conflict rollback, and resets after financial edits per FR-017/021–023, US4/AC1–5, and plan: EF reconciliation transaction (missing).
+- [x] T074 CRITICAL — F06: Superseded by T129–T133. The implemented per-line register and reconciliation flow, plus SQL and Windows evidence, replace the earlier Mixed-summary design. See `validation/us4.md`.
 
 - [x] T075 HIGH — F07: Separate manual Open from incidental profile persistence in `src/FatStacks.Desktop/ViewModels/ConnectionViewModel.cs`. Its current early return after `SaveProfileAsync` prevents opening a usable saved profile when preferences cannot be written. Preserve accurate failure reporting for explicit Save, and report a failed remember/profile write independently from successful activation. Add a view-model regression with a readable profile store whose writes fail; verify active-book usability and the warning per FR-006, US1/AC13, and T026 (partial).
 
@@ -551,25 +551,17 @@ open tasks where the work overlaps. Preserve completed behavior and recorded tes
 Earlier task checkboxes do not establish that the current requirements are satisfied.
 
 **Order:** T109 establishes the row layout used by T110–T112. Complete those editor changes
-before T116 verifies them. Complete T108 before security reconciliation checks under T113.
-Complete T114–T119 as their required implementations become available. Finish the acceptance
-report in T117 after the relevant verification and package checks.
+before T116 verifies them. T130 completes the applicable reconciliation implementation
+previously tracked by T108; security-quantity reset verification remains dependent on T113 and
+T134. Complete T114–T119 as their required implementations become available. Finish the
+acceptance report in T117 after the relevant verification and package checks.
 
 **US3 execution status:** T109–T112 are implemented. The owner closed the US3 manual
 test pass using the recorded Windows results and observations. See the
 [US3 acceptance closeout](validation/us3.md#manual-acceptance-closeout) for T107 and the US3
 portion of T116. The manual guide identifies checks without individual results.
 
-- [ ] T108 [US4] CRITICAL — F32. Complete independent line reconciliation per FR-017/021–023, US4/AC1–AC5, plan: EF reconciliation transaction, and T048–T053/T074 (missing).
-  - Implement `src/FatStacks.Infrastructure/Reconciliation/ReconciliationService.cs` and the required Core contracts.
-  - Change one line's status in an EF transaction using the loaded line and header versions. Update the header version in the same transaction.
-  - Return the refreshed versions on success. Roll back both changes on a conflict.
-  - Add accessible status controls in the entry details and the required Desktop view model. Keep the journal editor's C column read-only, as FR-013 now requires.
-  - Complete the selected-account summary in `database/sprocs/ReadAccountRegister.sql` and `src/FatStacks.Core/Reconciliation/ReconciliationSummary.cs`.
-  - Derive Mixed only from the selected account's lines. Do not store a fourth status.
-  - Verify every transition between Uncleared, Reconciling, and Cleared. Verify independent states after refresh and restart.
-  - Verify that status-only changes preserve dates, accounts, money, and balances. Verify conflicts, rollback, and financial-edit resets through the existing journal procedures.
-  - Complete the tests and evidence specified in T048–T053. Do not implement a statement reconciliation wizard.
+- [x] T108 [US4] CRITICAL — F32. Superseded by T129–T133, which implement and verify the current per-line design. The old Mixed-summary and editable-details requirements above were replaced; see `validation/us4.md`.
 
 - [x] T109 [US3] HIGH — F33. Add numbered posting rows and row tracking per FR-013, US3/AC3, and T045 (missing).
   - Update `src/FatStacks.Desktop/Views/JournalEditorWindow.xaml` and `src/FatStacks.Desktop/ViewModels/JournalEditorViewModel.cs`.
@@ -721,4 +713,11 @@ Use T129–T133 for the first US4 implementation. They carry forward the applica
 - [X] T131 [US4] CRITICAL — F55. Bind the upper register C control to the selected posting and its versioned update. Click or focused Space cycles states. R and C toggle their respective states and U sets Uncleared on the selected row. Up/Down selects adjacent postings, refreshes lower details, and keeps the selection visible. Preserve text-input shortcuts. Show the neutral white blank, amber R, and green checkmark with accessible names and tooltips. On stale or unconfirmed updates retain the prior displayed state and show an actionable red notice. A status-only change produces no financial reset notice per FR-017/021/022 and US4/AC1–AC4 (missing).
 - [X] T132 [US4] HIGH — F56. Replace the lower details grid’s full-word Status column in MainWindow.xaml with a compact read-only C column between Account and Debit. Use the same three markers, colors, full accessible names, and tooltips as the upper control. Refresh all posting details after a confirmed change per FR-009/022 and US4/AC3 (partial).
 - [X] T133 [US4] HIGH — F57. Update the T048/T049/T053 verification cases for individual register lines. Exercise all six distinct ordered state pairs on a two-account transfer through refresh and restart. Cover repeated lines in one account with separate balances and stable selection, keyboard and mouse actions, lower-detail accessibility, status-only edits, stale line/header versions, concurrent journal edits, and rollback. Run the SQL and Windows journeys and record outcomes in validation/us4.md per SC-005, FR-017/021–023, and US4/AC1–AC5 (missing).
-- [ ] T134 [US4] HIGH — F58. When T113 provides holding-entry amendments, apply and verify the reconciliation reset on a changed saved security quantity. Identify the affected line, preserve unaffected statuses, and confirm the result on reload. Retain the existing monetary-reset and new-line draft behavior per FR-023, US4/AC5, and T058/T113 (partial).
+- [ ] T134 [US4] HIGH — F58. **Blocked on implementation dependency T113; not yet testable through the app.** Once T113 provides holding-entry amendments, verify that changing a saved security quantity resets only the affected line to Uncleared, preserves unaffected statuses, and persists after reload. Retain the existing monetary-reset and new-line draft behavior per FR-023, US4/AC5, and T058/T113 (partial).
+
+## Phase 20: Convergence
+
+- [X] T135 [US1] HIGH — F59. Correct the empty-database check in DatabaseSetup.cs before grate runs. Cover an unrelated database containing only a user-created sequence in the real SQL setup tests. Verify initialization is rejected, the sequence survives, and no book or migration objects are created. Preserve empty-database initialization and compatible-book reopening per US1/AC9 and FR-005 (partial).
+- [X] T136 [US2] HIGH — F60. Rerun the existing representative Windows register benchmark against the per-posting ReadAccountRegister procedure and current desktop build. Record the 20 measurements each for selection, search, and refresh in validation/performance.md, with fixture, machine, SQL placement, and cache conditions. Confirm the 19-of-20 threshold for each operation and address measured regressions per SC-008 and T065/T095/T117 (partial).
+- [ ] T137 [US4] MEDIUM — F61. Verify the revised register badges and in-place status updates on Windows. Record the display scale and results in validation/us4.md. Check all three markers in both panes for centering, clipping, and accessible names. Use repeated postings to verify consecutive keyboard changes preserve selection, scroll position, balances, and the matching detail marker. Run the focused reconciliation journey against this build per US4/AC1/AC3, FR-009/021/022, SC-002, and T131–T133 (partial).
+- [X] T138 [US3] MEDIUM — F62. Update P14 in ui-parity.md to specify forward and reverse tab order through Account, C, Debit, and Credit across posting rows. Align its verification instructions with the existing Windows focus tests and retain their recorded results per US3/AC8, FR-009/013, and T124/T128 (contradicts).
