@@ -79,7 +79,10 @@ public sealed class RegisterJourneyTests
         using var owned = session;
         var first = new RegisterRow(10, new(2026, 11, 17), "", "", 25, null, 975, "Uncleared",
             LineId: 1, EntryVersion: new byte[8], LineVersion: new byte[8]);
-        var second = first with { LineId = 2 };
+        var second = first with
+        {
+            LineId = 2
+        };
         var reader = new Register { Result = new(975, [first, second]) };
         var pending = new TaskCompletionSource<OperationResult<ReconciliationResult>>();
         var writer = new DeferredReconciliation(pending.Task);
