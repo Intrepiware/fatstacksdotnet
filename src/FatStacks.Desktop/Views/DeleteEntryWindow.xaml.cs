@@ -33,12 +33,7 @@ public partial class DeleteEntryWindow : Window
             Account = accounts.FirstOrDefault(a => a.AccountId == x.AccountId) is { } account ? AccountCatalog.Path(account, accounts) : "Unavailable account",
             DebitText = x.Debit == 0 ? "" : x.Debit.ToString("N2", CultureInfo.CurrentCulture),
             CreditText = x.Credit == 0 ? "" : x.Credit.ToString("N2", CultureInfo.CurrentCulture),
-            Status = x.Status switch
-            {
-                1 => "Reconciling",
-                2 => "Cleared",
-                _ => "Uncleared"
-            },
+            Status = ReconciliationStatusFormatter.GetName(x.Status),
             StatusSymbol = x.Status switch
             {
                 1 => "R",

@@ -253,3 +253,32 @@ environment, including the four previously failing connection journeys and the r
 profile-selection regression. The final run's detailed log and exact counts were not supplied.
 This is owner-reported execution evidence, not a run performed in the Linux sandbox.
 Dedicated SQL transport fixtures and remaining manual keyboard/focus checks are unchanged.
+
+## T135 sequence-only database regression — 2026-11-28
+
+`DatabaseSetup` now includes user-created sequences when it decides whether a database is empty.
+The new real SQL regression creates only `dbo.UnrelatedSequence` in an isolated database. Before
+the correction, initialization incorrectly succeeded. After the correction, initialization is
+rejected, the sequence remains, and no application, migration, or other user object is created.
+
+The focused connection/setup suite passed all 9 cases. It includes empty-database initialization,
+repeated setup with unchanged Book identity and currency, and completion of a compatible schema
+without a Book. The full SQL suite then passed 47 cases and skipped 12 unavailable dedicated
+transport fixtures. The Linux x64 solution cross-build passed with zero warnings and errors, and
+all 117 portable tests passed. Tests used a temporary isolated SQL Server 2022 container and
+synthetic data.
+
+### T139 — Synonym-only and alias-type-only databases
+
+On an isolated SQL Server 2022 instance, explicit setup initially succeeded in both regression
+cases. After the preflight change, setup rejected each database before migration. The tests
+verified the original synonym target or alias base type and checked that no additional user
+objects or types appeared. All 11 connection/setup cases passed, with none skipped.
+
+### T140 — Schema-only and database-trigger-only databases
+
+On an isolated SQL Server 2022 instance, setup initially accepted each database.
+After the fix, both attempts returned the unrelated-schema error before migration.
+The schema retained its owner, the database trigger remained enabled, and neither
+attempt created book or migration objects. All 13 connection/setup tests passed,
+including fresh-database initialization and compatible-book reopening.

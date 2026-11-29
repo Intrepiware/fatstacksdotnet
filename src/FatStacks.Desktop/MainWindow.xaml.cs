@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using FatStacks.Core.Connections;
 using FatStacks.Core.Calendar;
+using FatStacks.Core.Register;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using FatStacks.Desktop.ViewModels;
@@ -39,6 +40,32 @@ public partial class MainWindow : Window
     }
     private async void MainWindowPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (Keyboard.Modifiers == ModifierKeys.None && PostingRegister.IsKeyboardFocusWithin && !IsTyping())
+        {
+            if (e.Key is Key.Up or Key.Down && PostingRegister.Items.Count > 0)
+            {
+                e.Handled = true;
+                var next = Math.Clamp(PostingRegister.SelectedIndex + (e.Key == Key.Up ? -1 : 1), 0, PostingRegister.Items.Count - 1);
+                var nextRow = (RegisterRow)PostingRegister.Items[next];
+                PostingRegister.SetCurrentValue(Selector.SelectedItemProperty, nextRow);
+                FocusPosting(nextRow);
+                return;
+            }
+            if (e.Key is Key.R or Key.C or Key.U && PostingRegister.SelectedItem is RegisterRow row && register is { } model)
+            {
+                e.Handled = true;
+                if (model.IsReconciling)
+                    return;
+                byte target = e.Key switch
+                {
+                    Key.R when row.Status != "Reconciling" => 1,
+                    Key.C when row.Status != "Cleared" => 2,
+                    _ => 0
+                };
+                await ChangeStatusAsync(model, row, target);
+                return;
+            }
+        }
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
             e.Handled = true;
@@ -97,9 +124,60 @@ public partial class MainWindow : Window
     private void DismissSaveNoticeClicked(object sender, RoutedEventArgs e) => register?.DismissSaveNotice();
     private async void EditJournalClicked(object sender, RoutedEventArgs e) => await ShowJournalAsync(true);
     private async void DeleteJournalClicked(object sender, RoutedEventArgs e) => await DeleteJournalAsync();
+    private void StatusFocused(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is Button { DataContext: RegisterRow row })
+            PostingRegister.SetCurrentValue(Selector.SelectedItemProperty, row);
+    }
+
+    private async void RegisterStatusClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: RegisterRow row } && register is { IsReconciling: false } model)
+        {
+            PostingRegister.SetCurrentValue(Selector.SelectedItemProperty, row);
+            byte target = row.Status switch
+            {
+                "Uncleared" => 1,
+                "Reconciling" => 2,
+                _ => 0
+            };
+            await ChangeStatusAsync(model, row, target);
+        }
+    }
+
+    private async Task ChangeStatusAsync(MainWindowViewModel model, RegisterRow row, byte target)
+    {
+        if (Keyboard.FocusedElement is Button { Name: "LineStatusButton" } && PostingRegister.IsKeyboardFocusWithin)
+            FocusPosting(row, focusStatusButton: false);
+
+        await model.ReconcileAsync(row, target);
+        if (!IsActive || !ReferenceEquals(register, model) || model.Selected?.LineId != row.LineId ||
+            Keyboard.FocusedElement is not null && !PostingRegister.IsKeyboardFocusWithin)
+            return;
+        FocusPosting(model.Selected);
+    }
+
+    private void FocusPosting(RegisterRow row, bool focusStatusButton = true)
+    {
+        PostingRegister.ScrollIntoView(row);
+        PostingRegister.UpdateLayout();
+        if (PostingRegister.ItemContainerGenerator.ContainerFromItem(row) is DataGridRow container)
+        {
+            if (focusStatusButton && RegisterStatusColumn.GetCellContent(container) is ContentPresenter presenter)
+            {
+                presenter.ApplyTemplate();
+                if (presenter.ContentTemplate?.FindName("LineStatusButton", presenter) is Button button && button.Focus())
+                    return;
+            }
+            if (!container.Focus())
+                PostingRegister.Focus();
+        }
+    }
+
     private async void RegisterDoubleClicked(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement((ItemsControl)sender, source) is DataGridRow)
+        if (e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement((ItemsControl)sender, source) is DataGridRow row &&
+            RegisterStatusColumn.GetCellContent(row)?.IsMouseOver != true)
             await ShowJournalAsync(true);
     }
     private async void LoadedAsync(object sender, RoutedEventArgs e)
@@ -177,6 +255,18 @@ public partial class MainWindow : Window
         if (register is { } model)
             await model.SelectTreeItemAsync(e.NewValue);
     }
+    private void RegisterSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        // Opening details or selecting a larger split can shorten the rows viewport.
+        if (e.NewSize.Height >= e.PreviousSize.Height || PostingRegister.SelectedItem is not RegisterRow selected)
+            return;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (ReferenceEquals(PostingRegister.SelectedItem, selected))
+                PostingRegister.ScrollIntoView(selected);
+        }));
+    }
+
     private void RegisterSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (ReferenceEquals(e.OriginalSource, sender) && sender is System.Windows.Controls.DataGrid grid)

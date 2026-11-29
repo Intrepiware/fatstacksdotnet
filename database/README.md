@@ -63,3 +63,12 @@ It appends Payee to the result consumed by the application. Deploy that procedur
 books before running the updated build. Executing its CREATE OR ALTER definition directly in
 SSMS with maintenance privileges is sufficient for this procedure-only update and retains its
 runtime grants. It changes no tables or stored schema version.
+
+## US4 per-posting register
+
+Deploy the current `sprocs/ReadAccountRegister.sql` and `sprocs/SaveJournalEntry.sql` to existing
+books with the maintenance package before using the US4 build. `ReadAccountRegister` returns one
+row per selected-account line with the line ID and both version tokens used by reconciliation.
+`SaveJournalEntry` accepts reconciliation status changes on existing and new journal lines.
+Existing financial data, table definitions, and runtime grants already support this update.
+Schema version remains 1.
