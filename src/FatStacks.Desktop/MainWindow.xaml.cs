@@ -97,6 +97,11 @@ public partial class MainWindow : Window
             var entry = edit ? await current.LoadSelectedEntryAsync() : null;
             if (edit && entry is null || !current.IsCurrent)
                 return;
+            if (entry is { EntryKind: 1 or 2 })
+            {
+                await ShowHoldingsAsync(entry);
+                return;
+            }
             if (app.ResolveBook<JournalEditorViewModel>() is not { } editor)
                 return;
             editor.Initialize(entry, current.AccountRecords, current.Currency, new BookCalendar(Sessions.Active!.Book.TimeZoneId).Today, current.AccountId);
@@ -284,6 +289,31 @@ public partial class MainWindow : Window
             new AccountSetupWindow(model) { Owner = this }.ShowDialog();
             if (register is { } current)
                 await current.RefreshAsync();
+        }
+    }
+    private async void BookSettingsClicked(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app && app.ResolveBook<BookSettingsViewModel>() is { } model &&
+            new BookSettingsWindow(model) { Owner = this }.ShowDialog() == true)
+        {
+            Render();
+            if (register is { } current)
+                await current.RefreshAsync();
+        }
+    }
+    private void SecuritiesClicked(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app && app.ResolveBook<SecuritySetupViewModel>() is { } model)
+            new SecuritySetupWindow(model) { Owner = this }.ShowDialog();
+    }
+    private async void HoldingsClicked(object sender, RoutedEventArgs e) => await ShowHoldingsAsync(null);
+    private async Task ShowHoldingsAsync(FatStacks.Core.Journal.JournalRequest? entry)
+    {
+        if (Application.Current is App app && app.ResolveBook<HoldingEntryViewModel>() is { } model && register is { } current)
+        {
+            new HoldingEntryWindow(model, entry) { Owner = this }.ShowDialog();
+            if (model.Saved is { } saved)
+                await current.JournalSavedAsync(saved);
         }
     }
     private void Render()

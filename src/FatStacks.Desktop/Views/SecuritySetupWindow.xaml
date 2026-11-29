@@ -1,0 +1,10 @@
+<Window x:Class="FatStacks.Desktop.Views.SecuritySetupWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Security definitions" Width="510" Height="620" WindowStartupLocation="CenterOwner" Loaded="LoadForm">
+ <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+  <Label Content="Definition" Target="{Binding ElementName=Definition}"/><ComboBox x:Name="Definition" SelectionChanged="SelectDefinition" DisplayMemberPath="Symbol"/>
+  <Label Content="Symbol" Target="{Binding ElementName=Symbol}"/><TextBox x:Name="Symbol" MaxLength="32"/>
+  <Label Content="Name" Target="{Binding ElementName=SecurityName}"/><TextBox x:Name="SecurityName" MaxLength="200"/>
+  <Label Content="Quantity decimal places" Target="{Binding ElementName=Precision}"/><ComboBox x:Name="Precision" />
+  <TextBlock x:Name="Feedback" Foreground="DarkRed" TextWrapping="Wrap" Margin="0,10"/>
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button x:Name="Save" Content="Save" Click="SaveForm" IsEnabled="False"/><Button Content="Close" IsCancel="True"/></StackPanel>
+ </StackPanel></ScrollViewer>
+</Window>

@@ -17,7 +17,7 @@ BEGIN
         WHERE  b.BookId = @BookId;
         IF @Currency IS NULL
            OR @EntryKind IS NULL
-           OR @EntryKind <> 0
+           OR @EntryKind NOT IN (0,1,2)
            OR @AccountingDate IS NULL
            OR @Description IS NULL
             THROW 51001, 'Invalid journal header.', 1;
@@ -28,7 +28,7 @@ BEGIN
                                WHERE  JournalEntryId = @JournalEntryId
                                       AND BookId = @BookId
                                       AND Version = @ExpectedVersion
-                                      AND EntryKind = 0)
+                                      AND EntryKind = @EntryKind)
                     THROW 51002, 'Reload the journal entry.', 1;
                 IF EXISTS (SELECT JournalEntryLineId,
                                   Version
@@ -78,8 +78,7 @@ BEGIN
                              OR Debit <> ROUND(Debit, @Digits)
                              OR Credit <> ROUND(Credit, @Digits)
                              OR CurrencyCode <> @Currency
-                             OR SecurityId IS NOT NULL
-                             OR Quantity IS NOT NULL
+                             OR (@EntryKind = 0 AND (SecurityId IS NOT NULL OR Quantity IS NOT NULL))
                              OR ReconciliationStatus > 2
                              OR (LineId IS NULL
                                  AND Version IS NOT NULL))
@@ -113,6 +112,23 @@ BEGIN
                                    OR old.AccountId <> a.AccountId
                                    OR @AccountingDate >= a.CloseDate)))
             THROW 51001, 'Choose eligible accounts and dates.', 1;
+        IF @EntryKind IN (1,2) AND (
+            (SELECT COUNT(*) FROM @Lines) <> 2
+            OR (SELECT COUNT(DISTINCT AccountId) FROM @Lines) <> 2
+            OR (SELECT COUNT(SecurityId) FROM @Lines) <> @EntryKind
+            OR (SELECT COUNT(DISTINCT SecurityId) FROM @Lines) <> 1
+            OR EXISTS (SELECT 1 FROM @Lines l JOIN dbo.Account a ON a.AccountId = l.AccountId
+                       LEFT JOIN dbo.Security s ON s.SecurityId = l.SecurityId AND s.BookId = @BookId
+                       WHERE (l.SecurityId IS NULL AND (l.Quantity IS NOT NULL OR a.AccountTypeId <> 9 OR l.Credit = 0))
+                          OR (l.SecurityId IS NOT NULL AND (s.SecurityId IS NULL OR a.AccountTypeId <> 6 OR l.Quantity IS NULL
+                              OR SIGN(l.Quantity) <> SIGN(l.Debit - l.Credit) OR ROUND(l.Quantity,s.QuantityPrecision) <> l.Quantity)))
+            OR (@EntryKind = 2 AND (SELECT SUM(Quantity) FROM @Lines) <> 0))
+            THROW 51001, 'Invalid security entry shape, quantity, or accounts.', 1;
+        DECLARE @Affected TABLE (AccountId bigint, SecurityId bigint, PRIMARY KEY(AccountId, SecurityId));
+        INSERT @Affected
+        SELECT AccountId, SecurityId FROM dbo.JournalEntryLine
+        WHERE JournalEntryId = @JournalEntryId AND SecurityId IS NOT NULL
+        UNION SELECT AccountId, SecurityId FROM @Lines WHERE SecurityId IS NOT NULL;
         DECLARE @Reset TABLE (
             LineId BIGINT PRIMARY KEY);
         DECLARE @Now AS DATETIME2 (7) = SYSUTCDATETIME();
@@ -126,7 +142,7 @@ BEGIN
                     Description,
                     EntryKind
                 )
-                VALUES                   (@BookId, @AccountingDate, @BankPostingDate, @Payee, @Description, 0);
+                VALUES                   (@BookId, @AccountingDate, @BankPostingDate, @Payee, @Description, @EntryKind);
                 SET @JournalEntryId = SCOPE_IDENTITY();
             END
         ELSE
@@ -140,7 +156,9 @@ BEGIN
                 WHERE  old.ReconciliationStatus <> 0
                        AND (old.AccountId <> l.AccountId
                             OR old.Debit <> l.Debit
-                            OR old.Credit <> l.Credit);
+                            OR old.Credit <> l.Credit
+                            OR ISNULL(old.Quantity,0) <> ISNULL(l.Quantity,0)
+                            OR ISNULL(old.SecurityId,0) <> ISNULL(l.SecurityId,0));
                 UPDATE dbo.JournalEntry
                 SET    AccountingDate  = @AccountingDate,
                        BankPostingDate = @BankPostingDate,
@@ -170,6 +188,8 @@ BEGIN
                        LineOrder            = l.LineOrder,
                        Debit                = l.Debit,
                        Credit               = l.Credit,
+                       SecurityId           = l.SecurityId,
+                       Quantity             = l.Quantity,
                        ReconciliationStatus = CASE WHEN EXISTS (SELECT 1 FROM @Reset AS r WHERE r.LineId = old.JournalEntryLineId)
                                                        THEN 0 ELSE l.ReconciliationStatus END,
                        UpdateDate           = @Now
@@ -184,17 +204,25 @@ BEGIN
             AccountId,
             LineOrder,
             Debit,
-            Credit,
+            Credit, SecurityId, Quantity,
             ReconciliationStatus
         )
         SELECT @JournalEntryId,
                AccountId,
                LineOrder,
                CAST (Debit AS DECIMAL (10, 2)),
-               CAST (Credit AS DECIMAL (10, 2)),
+               CAST (Credit AS DECIMAL (10, 2)), SecurityId, Quantity,
                ReconciliationStatus
         FROM   @Lines
         WHERE  LineId IS NULL;
+        IF EXISTS (SELECT 1 FROM @Affected a
+                   CROSS APPLY dbo.HoldingHistory(a.AccountId, a.SecurityId) h
+                   WHERE h.Units < 0 OR h.CarryingAmount < 0
+                      OR (h.Units = 0 AND h.CarryingAmount <> 0)
+                      OR (h.Units <> 0 AND h.CarryingAmount = 0))
+            THROW 51003, 'This change would overdraw a holding or strand units or carrying value.', 1;
+        UPDATE dbo.Security SET PrecisionLocked = 1
+        WHERE PrecisionLocked = 0 AND SecurityId IN (SELECT SecurityId FROM @Lines);
         UPDATE dbo.Book
         SET    CurrencyLocked = 1,
                UpdateDate     = @Now
@@ -213,7 +241,7 @@ BEGIN
                l.Debit,
                l.Credit,
                l.ReconciliationStatus,
-               CAST (CASE WHEN r.LineId IS NULL THEN 0 ELSE 1 END AS BIT) AS WasReset
+               CAST (CASE WHEN r.LineId IS NULL THEN 0 ELSE 1 END AS BIT) AS WasReset, l.SecurityId, l.Quantity
         INTO   #SavedLines
         FROM   dbo.JournalEntryLine AS l
                LEFT OUTER JOIN

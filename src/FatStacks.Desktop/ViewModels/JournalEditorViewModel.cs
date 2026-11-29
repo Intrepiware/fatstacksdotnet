@@ -10,14 +10,14 @@ namespace FatStacks.Desktop.ViewModels;
 // Validate the source precision before decimal parsing can discard fractional digits.
 internal static class JournalAmountInput
 {
-    public static bool TryParse(string text, out decimal amount)
+    public static bool TryParse(string text, out decimal amount, int precision = 2)
     {
         amount = 0;
         if (string.IsNullOrWhiteSpace(text))
             return true;
         var separator = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator;
         var point = text.LastIndexOf(separator, StringComparison.Ordinal);
-        if (point >= 0 && text.Skip(point + separator.Length + 2).Any(c => c is >= '1' and <= '9'))
+        if (point >= 0 && text.Skip(point + separator.Length + precision).Any(c => c is >= '1' and <= '9'))
             return false;
         return decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out amount);
     }

@@ -1,8 +1,8 @@
 # Fat Stacks.NET
 
 A single-user Windows accounting application on .NET 10 and SQL Server.
-The current implementation covers connection profiles, explicit book setup, and book switching
-(US1). Account browsing and journal workflows are not yet delivered.
+The desktop supports book setup and switching, account registers, journal entries, and reconciliation.
+The Book menu provides settings, security definitions, opening holdings, and same-security transfers.
 
 ## Build and run
 
@@ -40,7 +40,8 @@ credential protection. A Linux build does not establish Windows runtime compatib
 6. Save/Open the profile using the runtime login. Its logical Book ID is pinned after a
    successful association. Later identity mismatches require explicit Reassociate book.
 
-The application expects stored schema version 1. Missing, unreadable, or unequal version is
+The application expects stored schema version 2. Existing version 1 books require the
+[US5 grate maintenance deployment](database/README.md#us5-journal-package-compatibility). Missing, unreadable, or unequal version is
 fatal to that connection attempt. The connection dialog remains available. Opening never
 initializes or upgrades a schema. Use explicit maintenance for later schema changes.
 

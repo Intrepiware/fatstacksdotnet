@@ -63,7 +63,7 @@ public sealed class ConnectionTests
         })).IsSuccess);
     }
     [TestMethod]
-    [DataRow("UPDATE dbo.SchemaVersion SET Version=2")]
+    [DataRow("UPDATE dbo.SchemaVersion SET Version=3")]
     [DataRow("DELETE dbo.SchemaVersion")]
     [DataRow("DROP TABLE dbo.SchemaVersion")]
     public async Task IncompatibleMissingOrUnreadableSchemaNeverOpens(string change)

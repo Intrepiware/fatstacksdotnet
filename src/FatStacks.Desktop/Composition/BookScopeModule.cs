@@ -20,7 +20,7 @@ public sealed class BookScopeModule(BookSession session) : Module
         // BookSessionCoordinator cancels and disposes this instance after writes finish.
         builder.RegisterInstance(session).ExternallyOwned();
         builder.RegisterInstance(session.Profile.Settings);
-        builder.RegisterInstance(new BookCalendar(session.Book.TimeZoneId));
+        builder.Register(_ => new BookCalendar(session.Book.TimeZoneId));
         builder.RegisterType<JournalService>().As<IJournalService>().PropertiesAutowired();
         builder.RegisterType<JournalEditorViewModel>().PropertiesAutowired();
         builder.RegisterType<AccountService>().As<IAccountService>().PropertiesAutowired();
@@ -28,6 +28,13 @@ public sealed class BookScopeModule(BookSession session) : Module
         builder.RegisterType<RegisterService>().As<IRegisterService>().PropertiesAutowired();
         builder.RegisterType<MainWindowViewModel>().PropertiesAutowired();
         builder.RegisterType<AccountSetupViewModel>().PropertiesAutowired();
+        builder.RegisterType<FatStacks.Infrastructure.Books.BookSettingsService>();
+        builder.RegisterType<FatStacks.Infrastructure.Securities.SecurityService>();
+        builder.RegisterType<FatStacks.Infrastructure.Securities.HoldingQuery>();
+        builder.RegisterType<FatStacks.Core.Securities.HoldingService>();
+        builder.RegisterType<BookSettingsViewModel>();
+        builder.RegisterType<SecuritySetupViewModel>();
+        builder.RegisterType<HoldingEntryViewModel>();
         builder.RegisterType<BookDatabase>().InstancePerLifetimeScope();
         builder.RegisterType<StoredProcedureRepository>().AsSelf().As<IJournalStore>().PropertiesAutowired().InstancePerLifetimeScope();
     }

@@ -368,6 +368,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
 
             accounts = loaded;
             balances = totals;
+            Changed(nameof(Currency));
             Changed(nameof(AccountSummary));
             accountId = refreshedAccount?.AccountId ?? accounts.FirstOrDefault()?.AccountId;
             Changed(nameof(AccountId));

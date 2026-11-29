@@ -8,7 +8,14 @@ public enum UnsavedDecision
 public sealed class BookSession(ConnectionProfile profile, BookInfo book) : IDisposable
 {
     public ConnectionProfile Profile { get; } = profile;
-    public BookInfo Book { get; } = book;
+    public BookInfo Book { get; private set; } = book;
+    public void ApplySettings(string name, string currency, string timeZone) =>
+        Book = Book with
+        {
+            Name = name,
+            CurrencyCode = currency,
+            TimeZoneId = timeZone
+        };
     public CancellationTokenSource Reads { get; } = new();
     private readonly object gate = new();
     private readonly List<Task> writes = [];

@@ -12,6 +12,10 @@ public sealed class SecurityEntity
     }
     public string Symbol { get; set; } = "";
     public string Name { get; set; } = "";
+    public bool PrecisionLocked
+    {
+        get; set;
+    }
     public byte QuantityPrecision
     {
         get; set;

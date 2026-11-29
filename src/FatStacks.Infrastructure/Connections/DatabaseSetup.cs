@@ -67,7 +67,7 @@ public sealed class DatabaseSetup : IDatabaseSetup
                     var services = new ServiceCollection();
                     services.AddLogging(x => x.ClearProviders());
                     services.AddGrate(x => x.WithConnectionString(opened.Settings.ConnectionString).WithSqlFilesDirectory(ScriptDirectory)
-                        .DoNotCreateDatabase().WithTransaction().WithVersion("1")
+                        .DoNotCreateDatabase().WithTransaction().WithVersion("2")
                         .WithFolders(Folders.Create(Folders.Default.Values.OfType<MigrationsFolder>().Select(folder =>
                             // Grate has no default types folder; run TVP definitions before dependent procedures.
                             folder.Key == "RunFirstAfterUp" ? folder with
