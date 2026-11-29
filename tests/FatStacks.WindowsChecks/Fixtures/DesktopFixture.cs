@@ -39,6 +39,23 @@ public sealed class DesktopFixture : IDisposable
         Assert.Fail($"Desktop control {id} was not found before timeout.");
         return null!;
     }
+    public Task<AutomationElement> WaitForDetailLinkAsync(string name) => WaitForDescendantAsync("EntryDetails",
+        new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink),
+            new PropertyCondition(AutomationElement.NameProperty, name)), $"Detail link '{name}'");
+
+    public async Task<AutomationElement> WaitForDescendantAsync(string parentId, Condition condition, string description = "The expected control")
+    {
+        for (var i = 0; i < 150; i++)
+        {
+            if (Find(parentId)?.FindFirst(TreeScope.Descendants, condition) is { } child)
+                return child;
+            await Task.Delay(100);
+        }
+
+        var status = Find("RegisterStatus")?.Current.Name;
+        throw new AssertFailedException($"{description} did not appear in {parentId}. Register status: '{status}'.");
+    }
+
     public async Task WaitTextAsync(string id, string expected)
     {
         string? actual = null;
@@ -62,12 +79,19 @@ public sealed class DesktopFixture : IDisposable
         }
         Assert.Fail($"Desktop control {id} did not show the expected value.");
     }
+    public async Task<AutomationElement> WaitEnabledAsync(string id)
+    {
+        for (var i = 0; i < 150; i++)
+        {
+            if (Find(id) is { } control && control.Current.IsEnabled)
+                return control;
+            await Task.Delay(100);
+        }
+        throw new AssertFailedException($"Control {id} did not become enabled before timeout.");
+    }
     public async Task InvokeAsync(string id)
     {
-        var control = await WaitAsync(id);
-        for (var i = 0; i < 100 && !control.Current.IsEnabled; i++)
-            await Task.Delay(100);
-        Assert.IsTrue(control.Current.IsEnabled, $"Control {id} stayed disabled.");
+        var control = await WaitEnabledAsync(id);
         ((InvokePattern)control.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
     }
     public async Task SelectProfileAsync(string name)

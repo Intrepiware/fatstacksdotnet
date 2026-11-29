@@ -54,6 +54,8 @@ public partial class MainWindow : Window
             if (e.Key is Key.R or Key.C or Key.U && PostingRegister.SelectedItem is RegisterRow row && register is { } model)
             {
                 e.Handled = true;
+                if (model.IsReconciling)
+                    return;
                 byte target = e.Key switch
                 {
                     Key.R when row.Status != "Reconciling" => 1,
@@ -130,7 +132,7 @@ public partial class MainWindow : Window
 
     private async void RegisterStatusClicked(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: RegisterRow row } && register is { } model)
+        if (sender is Button { DataContext: RegisterRow row } && register is { IsReconciling: false } model)
         {
             PostingRegister.SetCurrentValue(Selector.SelectedItemProperty, row);
             byte target = row.Status switch
@@ -145,29 +147,30 @@ public partial class MainWindow : Window
 
     private async Task ChangeStatusAsync(MainWindowViewModel model, RegisterRow row, byte target)
     {
+        if (Keyboard.FocusedElement is Button { Name: "LineStatusButton" } && PostingRegister.IsKeyboardFocusWithin)
+            FocusPosting(row, focusStatusButton: false);
+
         await model.ReconcileAsync(row, target);
-        if (!IsActive || model.Selected?.LineId != row.LineId ||
+        if (!IsActive || !ReferenceEquals(register, model) || model.Selected?.LineId != row.LineId ||
             Keyboard.FocusedElement is not null && !PostingRegister.IsKeyboardFocusWithin)
             return;
         FocusPosting(model.Selected);
     }
 
-    private void FocusPosting(RegisterRow row)
+    private void FocusPosting(RegisterRow row, bool focusStatusButton = true)
     {
         PostingRegister.ScrollIntoView(row);
         PostingRegister.UpdateLayout();
         if (PostingRegister.ItemContainerGenerator.ContainerFromItem(row) is DataGridRow container)
         {
-            if (RegisterStatusColumn.GetCellContent(container) is ContentPresenter presenter)
+            if (focusStatusButton && RegisterStatusColumn.GetCellContent(container) is ContentPresenter presenter)
             {
                 presenter.ApplyTemplate();
-                if (presenter.ContentTemplate?.FindName("LineStatusButton", presenter) is Button button)
-                {
-                    button.Focus();
+                if (presenter.ContentTemplate?.FindName("LineStatusButton", presenter) is Button button && button.Focus())
                     return;
-                }
             }
-            container.Focus();
+            if (!container.Focus())
+                PostingRegister.Focus();
         }
     }
 

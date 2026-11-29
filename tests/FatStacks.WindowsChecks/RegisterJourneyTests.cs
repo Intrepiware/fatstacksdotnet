@@ -71,6 +71,63 @@ public sealed class RegisterJourneyTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task PendingReconciliationBlocksAnotherWriteUntilItCompletes(bool succeeds)
+    {
+        var (sessions, session) = await OpenAsync();
+        using var owned = session;
+        var first = new RegisterRow(10, new(2026, 11, 17), "", "", 25, null, 975, "Uncleared",
+            LineId: 1, EntryVersion: new byte[8], LineVersion: new byte[8]);
+        var second = first with { LineId = 2 };
+        var reader = new Register { Result = new(975, [first, second]) };
+        var pending = new TaskCompletionSource<OperationResult<ReconciliationResult>>();
+        var writer = new DeferredReconciliation(pending.Task);
+        using var model = new MainWindowViewModel { Accounts = new Accounts(), Register = reader, Session = session, Sessions = sessions, Reconciliation = writer };
+        await model.RefreshAsync();
+        var pendingStates = new List<bool>();
+        model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(model.IsReconciling))
+                pendingStates.Add(model.IsReconciling);
+        };
+
+        var write = model.ReconcileAsync(first, 1);
+        Assert.IsTrue(model.IsReconciling);
+        model.SelectRegisterRow(second);
+        await model.ReconcileAsync(second, 2);
+        Assert.HasCount(1, writer.Requests);
+
+        var newEntryVersion = new byte[] { 0, 0, 0, 0, 0, 0, 0, 1 };
+        pending.SetResult(succeeds
+            ? OperationResult<ReconciliationResult>.Success(new(newEntryVersion, new byte[8], 1))
+            : OperationResult<ReconciliationResult>.Fail("Refresh the register.", Outcome.Conflict));
+        await write;
+        Assert.IsFalse(model.IsReconciling);
+        CollectionAssert.AreEqual(new[] { true, false }, pendingStates);
+        Assert.AreEqual(second.LineId, model.Selected!.LineId);
+        Assert.AreEqual("Uncleared", model.Selected.Status);
+
+        await model.ReconcileAsync(model.Selected, 2);
+        Assert.HasCount(2, writer.Requests);
+        Assert.AreEqual(second.LineId, writer.Requests[1].LineId);
+        Assert.AreSame(succeeds ? newEntryVersion : second.EntryVersion, writer.Requests[1].EntryVersion);
+        Assert.AreEqual("Cleared", model.Selected!.Status);
+    }
+
+    private sealed class DeferredReconciliation(Task<OperationResult<ReconciliationResult>> firstResult) : IReconciliationService
+    {
+        public List<ReconciliationRequest> Requests { get; } = [];
+
+        public Task<OperationResult<ReconciliationResult>> SetAsync(ReconciliationRequest request)
+        {
+            Requests.Add(request);
+            return Requests.Count == 1 ? firstResult : Task.FromResult(OperationResult<ReconciliationResult>.Success(
+                new(request.EntryVersion, request.LineVersion, request.Status)));
+        }
+    }
+
+    [TestMethod]
     public async Task SelectingAnotherEntryPreservesDetailLayoutUntilItsPostingsArrive()
     {
         var (sessions, session) = await OpenAsync();

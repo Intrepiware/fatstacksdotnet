@@ -37,6 +37,12 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
 {
     public IReconciliationService Reconciliation { private get; init; } = null!;
     private bool reconciling;
+    public bool IsReconciling
+    {
+        get => reconciling;
+        private set => Set(ref reconciling, value);
+    }
+
     private string reconciliationError = "";
     public string ReconciliationError
     {
@@ -46,14 +52,14 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
 
     public async Task ReconcileAsync(RegisterRow row, byte target)
     {
-        if (!IsCurrent || reconciling || !Rows.Contains(row) || row.EntryVersion is null || row.LineVersion is null)
+        if (!IsCurrent || IsReconciling || !Rows.Contains(row) || row.EntryVersion is null || row.LineVersion is null)
             return;
         var affectedAccount = AccountId;
-        reconciling = true;
-        ReconciliationError = "";
-        DismissSaveNotice();
+        IsReconciling = true;
         try
         {
+            ReconciliationError = "";
+            DismissSaveNotice();
             var result = await Reconciliation.SetAsync(new(row.EntryId, row.LineId, row.EntryVersion, row.LineVersion, target));
             if (!IsCurrent || AccountId != affectedAccount)
                 return;
@@ -86,12 +92,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
                         updated = updated with
                         {
                             LineVersion = saved.LineVersion,
-                            Status = saved.Status switch
-                            {
-                                1 => "Reconciling",
-                                2 => "Cleared",
-                                _ => "Uncleared"
-                            }
+                            Status = ReconciliationStatusFormatter.GetName(saved.Status)
                         };
                     Rows[index] = updated;
                     if (ReferenceEquals(selected, current))
@@ -113,7 +114,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
                             };
             }
         }
-        finally { reconciling = false; }
+        finally { IsReconciling = false; }
     }
     public IJournalService Journal { private get; init; } = null!;
     public IReadOnlyList<AccountRecord> AccountRecords => accounts;

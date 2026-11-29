@@ -148,7 +148,7 @@ public sealed class JournalLineViewModel : ObservableObject
         Changed(nameof(StatusName));
         Changed(nameof(StatusSymbol));
     }
-    public string StatusName => Status switch { 1 => "Reconciling", 2 => "Cleared", _ => "Uncleared" };
+    public string StatusName => ReconciliationStatusFormatter.GetName(Status);
     public string StatusSymbol => Status switch { 1 => "R", 2 => "✓", _ => "" };
     public string Name => $"Line {LineNumber}: posting to {(AccountText.Length == 0 ? "unselected account" : AccountText)}";
 }

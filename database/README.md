@@ -66,7 +66,9 @@ runtime grants. It changes no tables or stored schema version.
 
 ## US4 per-posting register
 
-Deploy the current `sprocs/ReadAccountRegister.sql` to existing books with the maintenance
-package before using the per-posting register. It returns one row per selected-account line,
-including the line ID and both version tokens used by reconciliation. Existing financial data,
-table definitions, and runtime grants already support this operation. Schema version remains 1.
+Deploy the current `sprocs/ReadAccountRegister.sql` and `sprocs/SaveJournalEntry.sql` to existing
+books with the maintenance package before using the US4 build. `ReadAccountRegister` returns one
+row per selected-account line with the line ID and both version tokens used by reconciliation.
+`SaveJournalEntry` accepts reconciliation status changes on existing and new journal lines.
+Existing financial data, table definitions, and runtime grants already support this update.
+Schema version remains 1.

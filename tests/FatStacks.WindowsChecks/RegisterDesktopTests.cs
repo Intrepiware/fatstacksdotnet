@@ -103,10 +103,10 @@ public sealed class RegisterDesktopTests
         await desktop.SetAsync("RegisterSearch", "CLOSED COUNTER");
         await desktop.WaitTextAsync("RegisterStatus", "1 transactions shown");
 
-        var row = await WaitForDescendantAsync("RegisterGrid", new PropertyCondition(
+        var row = await desktop.WaitForDescendantAsync("RegisterGrid", new PropertyCondition(
             AutomationElement.ControlTypeProperty, ControlType.DataItem));
         ((SelectionItemPattern)row.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
-        var closedLink = await WaitForDetailLinkAsync("Closed counter");
+        var closedLink = await desktop.WaitForDetailLinkAsync("Closed counter");
         var selectedEntry = (await desktop.WaitAsync("SelectedJournalEntry")).Current.Name;
         Assert.IsFalse(string.IsNullOrWhiteSpace(selectedEntry));
         ((InvokePattern)closedLink.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
@@ -114,30 +114,12 @@ public sealed class RegisterDesktopTests
         await desktop.WaitTextAsync("RegisterAccountTitle", "Closed counter");
         await desktop.WaitValueAsync("RegisterSearch", "");
         await desktop.WaitTextAsync("SelectedJournalEntry", selectedEntry);
-        await WaitForDetailLinkAsync("Closed counter");
+        await desktop.WaitForDetailLinkAsync("Closed counter");
         await book.ExecuteAsync("UPDATE dbo.Account SET Name = N'Renamed counter' WHERE Name = N'Closed counter';");
         await desktop.InvokeAsync("RefreshRegister");
         await desktop.WaitTextAsync("RegisterAccountTitle", "Renamed counter");
         await desktop.WaitTextAsync("SelectedJournalEntry", selectedEntry);
         // The detail link reappears with the new name only if refresh restores the selected entry.
-        await WaitForDetailLinkAsync("Renamed counter");
-
-        Task<AutomationElement> WaitForDetailLinkAsync(string name) => WaitForDescendantAsync("EntryDetails",
-            new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink),
-                new PropertyCondition(AutomationElement.NameProperty, name)));
-
-        async Task<AutomationElement> WaitForDescendantAsync(string parentId, Condition condition)
-        {
-            for (var i = 0; i < 150; i++)
-            {
-                var child = desktop.Find(parentId)?.FindFirst(TreeScope.Descendants, condition);
-                if (child is not null)
-                    return child;
-                await Task.Delay(100);
-            }
-
-            var status = desktop.Find("RegisterStatus")?.Current.Name;
-            throw new AssertFailedException($"The expected control did not appear in {parentId}. Register status: '{status}'.");
-        }
+        await desktop.WaitForDetailLinkAsync("Renamed counter");
     }
 }

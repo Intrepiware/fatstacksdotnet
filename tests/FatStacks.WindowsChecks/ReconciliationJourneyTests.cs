@@ -37,10 +37,10 @@ public sealed class ReconciliationJourneyTests
         await desktop.WaitTextAsync("RegisterStatus", "2 transactions shown");
         await desktop.InvokeAsync(first);
         await desktop.WaitTextAsync(first, "Reconciling");
-        (await desktop.WaitAsync(first)).SetFocus();
+        (await desktop.WaitEnabledAsync(first)).SetFocus();
         Press(0x20); // Space on the focused button.
         await desktop.WaitTextAsync(first, "Cleared");
-        (await desktop.WaitAsync(first)).SetFocus();
+        (await desktop.WaitEnabledAsync(first)).SetFocus();
         Press(0x28); // Down selects the second posting.
         Press(0x52); // R
         await desktop.WaitTextAsync(second, "Reconciling");
@@ -56,11 +56,11 @@ public sealed class ReconciliationJourneyTests
             await Task.Delay(100);
         }
         CollectionAssert.IsSubsetOf(expectedStates, readOnlyStates);
-        (await desktop.WaitAsync(second)).SetFocus();
+        (await desktop.WaitEnabledAsync(second)).SetFocus();
         Press(0x26); // Up selects the first posting.
         Press(0x55); // U
         await desktop.WaitTextAsync(first, "Uncleared");
-        (await desktop.WaitAsync(first)).SetFocus();
+        (await desktop.WaitEnabledAsync(first)).SetFocus();
         Press(0x43); // C
         await desktop.WaitTextAsync(first, "Cleared");
 
@@ -125,7 +125,7 @@ public sealed class ReconciliationJourneyTests
             await desktop.WaitTextAsync(id, "Uncleared");
             if (state == "Uncleared")
                 return;
-            var button = await desktop.WaitAsync(id);
+            var button = await desktop.WaitEnabledAsync(id);
             button.SetFocus();
             Press(state == "Reconciling" ? (byte)0x52 : (byte)0x43);
             await desktop.WaitTextAsync(id, state);
@@ -133,22 +133,12 @@ public sealed class ReconciliationJourneyTests
 
         async Task OpenCounterAsync(string account)
         {
-            var grid = await desktop.WaitAsync("RegisterGrid");
-            var row = grid.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem));
+            var row = await desktop.WaitForDescendantAsync("RegisterGrid",
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem));
             ((SelectionItemPattern)row.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
-            var condition = new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink),
-                new PropertyCondition(AutomationElement.NameProperty, account));
-            for (var i = 0; i < 150; i++)
-            {
-                if (desktop.Find("EntryDetails")?.FindFirst(TreeScope.Descendants, condition) is { } link)
-                {
-                    ((InvokePattern)link.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
-                    await desktop.WaitTextAsync("RegisterAccountTitle", account);
-                    return;
-                }
-                await Task.Delay(100);
-            }
-            Assert.Fail($"The detail link for {account} did not appear.");
+            var link = await desktop.WaitForDetailLinkAsync(account);
+            ((InvokePattern)link.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+            await desktop.WaitTextAsync("RegisterAccountTitle", account);
         }
     }
 

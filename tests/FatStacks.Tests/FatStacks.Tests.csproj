@@ -4,6 +4,7 @@
   <ItemGroup>
     <PackageReference Include="Autofac" Version="9.3.4" />
     <Compile Include="../../src/FatStacks.Desktop/Composition/BookScopeModule.cs" Link="Desktop/BookScopeModule.cs" />
+    <Compile Include="../../src/FatStacks.Desktop/ReconciliationStatusFormatter.cs" Link="Desktop/ReconciliationStatusFormatter.cs" />
     <Compile Include="../FatStacks.WindowsChecks/BookScopeTests.cs" Link="Desktop/BookScopeTests.cs" />
     <Compile Include="../../src/FatStacks.Desktop/ViewModels/ObservableObject.cs" Link="Desktop/ObservableObject.cs" />
     <Compile Include="../../src/FatStacks.Desktop/ViewModels/AccountSetupViewModel.cs" Link="Desktop/AccountSetupViewModel.cs" />
