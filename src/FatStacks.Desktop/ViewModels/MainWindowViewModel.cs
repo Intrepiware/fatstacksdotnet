@@ -78,9 +78,21 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
                     if (current.EntryId != row.EntryId || current.EntryVersion is null ||
                         !current.EntryVersion.SequenceEqual(row.EntryVersion))
                         continue;
-                    var updated = current with { EntryVersion = saved.EntryVersion };
+                    var updated = current with
+                    {
+                        EntryVersion = saved.EntryVersion
+                    };
                     if (current.LineId == row.LineId)
-                        updated = updated with { LineVersion = saved.LineVersion, Status = saved.Status switch { 1 => "Reconciling", 2 => "Cleared", _ => "Uncleared" } };
+                        updated = updated with
+                        {
+                            LineVersion = saved.LineVersion,
+                            Status = saved.Status switch
+                            {
+                                1 => "Reconciling",
+                                2 => "Cleared",
+                                _ => "Uncleared"
+                            }
+                        };
                     Rows[index] = updated;
                     if (ReferenceEquals(selected, current))
                         Set(ref selected, updated, nameof(Selected));
@@ -95,7 +107,10 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
                 else
                     for (var index = 0; index < Details.Count; index++)
                         if (Details[index].LineId == row.LineId)
-                            Details[index] = Details[index] with { Status = saved.Status };
+                            Details[index] = Details[index] with
+                            {
+                                Status = saved.Status
+                            };
             }
         }
         finally { reconciling = false; }

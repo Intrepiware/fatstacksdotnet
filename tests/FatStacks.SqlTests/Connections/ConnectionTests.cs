@@ -103,6 +103,51 @@ public sealed class ConnectionTests
             """);
     }
     [TestMethod]
+    [DataRow("CREATE SYNONYM dbo.UnrelatedSynonym FOR sys.objects", 1, 0)]
+    [DataRow("CREATE TYPE dbo.UnrelatedType FROM int", 0, 1)]
+    public async Task SynonymOrAliasTypePreventsInitialization(string createSql, int expectedObjects, int expectedTypes)
+    {
+        await using var db = await Fixtures.BookDatabaseFixture.CreateAsync();
+        await db.ExecuteAsync(createSql);
+        var result = await db.Setup().InitializeAsync(db.Settings, new("Test", "USD", "UTC"));
+        Assert.IsFalse(result.IsSuccess);
+        StringAssert.Contains(result.Message, "unrelated or incomplete schema");
+        await db.ExecuteAsync($"""
+            IF (SELECT COUNT(*) FROM sys.objects WHERE is_ms_shipped = 0) <> {expectedObjects}
+                OR (SELECT COUNT(*) FROM sys.types WHERE is_user_defined = 1) <> {expectedTypes}
+                THROW 51007, 'Initialization changed the database contents', 1;
+            IF {expectedObjects} = 1 AND NOT EXISTS (
+                SELECT 1 FROM sys.synonyms WHERE object_id = OBJECT_ID(N'dbo.UnrelatedSynonym')
+                    AND base_object_name = N'[sys].[objects]')
+                THROW 51008, 'The original synonym was changed', 1;
+            IF {expectedTypes} = 1 AND NOT EXISTS (
+                SELECT 1 FROM sys.types WHERE user_type_id = TYPE_ID(N'dbo.UnrelatedType')
+                    AND system_type_id = TYPE_ID(N'int'))
+                THROW 51009, 'The original alias type was changed', 1;
+            """);
+    }
+    [TestMethod]
+    [DataRow("CREATE SCHEMA Custom AUTHORIZATION dbo",
+        "SELECT 1 FROM sys.schemas WHERE name = N'Custom' AND principal_id = USER_ID(N'dbo')")]
+    [DataRow("CREATE TRIGGER ObserveCreate ON DATABASE FOR CREATE_TABLE AS RETURN",
+        "SELECT 1 FROM sys.triggers WHERE name = N'ObserveCreate' AND parent_class = 0 AND is_disabled = 0")]
+    public async Task SchemaOrDatabaseTriggerPreventsInitialization(string createSql, string originalObjectQuery)
+    {
+        await using var db = await Fixtures.BookDatabaseFixture.CreateAsync();
+        await db.ExecuteAsync(createSql);
+        var result = await db.Setup().InitializeAsync(db.Settings, new("Test", "USD", "UTC"));
+        Assert.IsFalse(result.IsSuccess);
+        StringAssert.Contains(result.Message, "unrelated or incomplete schema");
+        await db.ExecuteAsync($"""
+            IF NOT EXISTS ({originalObjectQuery})
+                THROW 51010, 'Initialization changed the original schema or trigger', 1;
+            IF EXISTS (SELECT 1 FROM sys.objects WHERE is_ms_shipped = 0)
+                OR EXISTS (SELECT 1 FROM sys.types WHERE is_user_defined = 1)
+                OR SCHEMA_ID(N'grate') IS NOT NULL
+                THROW 51011, 'Initialization created application or migration objects', 1;
+            """);
+    }
+    [TestMethod]
     public async Task CompatibleSchemaWithoutBookCanFinishSetup()
     {
         await using var db = await Fixtures.BookDatabaseFixture.CreateAsync();

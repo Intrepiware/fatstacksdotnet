@@ -42,19 +42,14 @@ seconds. This is owner-reported execution evidence. It covers the repeated-posti
 keyboard and mouse status changes, matching lower-detail markers, stale-update behavior,
 selection after refresh, and restart persistence.
 
-Centering, clipping, and visible scroll-position checks remain unverified. The output does not
-record a Windows display scale or the manual marker review. The T133 result above remains
-historical evidence. Together, these automated results do not close the visual part of T137.
-
-To finish T137, record the Windows version, current application build, and display scale. Check
-the blank, R, and checkmark markers in both the register and lower details for centering,
-clipping, tooltips, and accessible names. With repeated postings in one account, make consecutive
-Space/R/C/U and Up/Down changes. Confirm that each confirmed change retains the selected line and
-visible scroll position and that balances and the matching lower-detail marker remain correct.
+The manual review below covers marker alignment and clipping, tooltips, independent line states,
+and selection visibility while scrolling. The focused UI Automation journey checks the status names
+and matching details. The current-build results, together with the scroll-specific regression run,
+complete T137's visual and in-place update verification.
 
 **Windows Version:** Windows 11 Pro 26H2
 **Display Scale:** 100%
-**Application Build:** `f891264358f99132d4834d7299bde27ec28d0a31`
+**Application Build:** `541e003`
 
 Unit Test Results:
 
@@ -71,6 +66,14 @@ Test run summary: Passed!
   duration: 1m 14s 767ms
 ```
 
+The scrolling regression was also run against the current build:
+
+```powershell
+dotnet test --project tests/FatStacks.WindowsChecks/FatStacks.WindowsChecks.csproj --filter "FullyQualifiedName~SelectingScrolledPostingKeepsItVisibleWhenDetailsOpen"
+```
+
+Result: 1 passed, 0 failed, 0 skipped; duration 11.647 seconds.
+
 Manual test results:
 
 - Created a journal entry with two Journal Entry Lines against the same checking account; one of them marked "R"
@@ -84,3 +87,6 @@ Manual test results:
 - toggled the second row to uncleared. Box appears centered in the column without clipping. Mousing over the box in both the upper and lower panes produces a tooltip that says "Uncleared"
 - inserted ten rows in the register with an earlier date than the test transaction. This produced scrolling in the register. Scrolled down to the test transaction and clicked it; test transaction remained visible and no visible scrolling occurred.
 - pressed up and down arrows to select different transactions. observed the selected transaction remained in view as expected with no unexpected scrolling in top register. bottom register updated as expected.
+
+The automated journey's UI Automation checks observe the three status names (Uncleared,
+Reconciling, and Cleared) on the register controls and in the lower details.

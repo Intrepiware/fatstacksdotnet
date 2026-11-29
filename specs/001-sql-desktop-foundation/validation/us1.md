@@ -267,3 +267,18 @@ without a Book. The full SQL suite then passed 47 cases and skipped 12 unavailab
 transport fixtures. The Linux x64 solution cross-build passed with zero warnings and errors, and
 all 117 portable tests passed. Tests used a temporary isolated SQL Server 2022 container and
 synthetic data.
+
+### T139 — Synonym-only and alias-type-only databases
+
+On an isolated SQL Server 2022 instance, explicit setup initially succeeded in both regression
+cases. After the preflight change, setup rejected each database before migration. The tests
+verified the original synonym target or alias base type and checked that no additional user
+objects or types appeared. All 11 connection/setup cases passed, with none skipped.
+
+### T140 — Schema-only and database-trigger-only databases
+
+On an isolated SQL Server 2022 instance, setup initially accepted each database.
+After the fix, both attempts returned the unrelated-schema error before migration.
+The schema retained its owner, the database trigger remained enabled, and neither
+attempt created book or migration objects. All 13 connection/setup tests passed,
+including fresh-database initialization and compatible-book reopening.

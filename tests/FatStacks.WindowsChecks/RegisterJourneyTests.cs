@@ -49,7 +49,10 @@ public sealed class RegisterJourneyTests
         using var owned = session;
         var first = new RegisterRow(10, new(2026, 11, 17), "", "", 25, null, 975, "Uncleared",
             LineId: 1, EntryVersion: new byte[8], LineVersion: new byte[8]);
-        var sibling = first with { LineId = 2 };
+        var sibling = first with
+        {
+            LineId = 2
+        };
         var reader = new Register { Result = new(975, [first, sibling]) };
         var writer = new ConfirmedReconciliation();
         using var model = new MainWindowViewModel { Accounts = new Accounts(), Register = reader, Session = session, Sessions = sessions, Reconciliation = writer };
@@ -73,8 +76,15 @@ public sealed class RegisterJourneyTests
         var (sessions, session) = await OpenAsync();
         using var owned = session;
         var first = new RegisterRow(10, new(2026, 11, 17), "First", "", 25, null, 975, "Uncleared", LineId: 1);
-        var next = first with { EntryId = 11, LineId = 3 };
-        var sibling = next with { LineId = 4 };
+        var next = first with
+        {
+            EntryId = 11,
+            LineId = 3
+        };
+        var sibling = next with
+        {
+            LineId = 4
+        };
         var reader = new Register { Result = new(975, [first, next, sibling]) };
         using var model = new MainWindowViewModel { Accounts = new Accounts(), Register = reader, Session = session, Sessions = sessions };
         await model.RefreshAsync();
@@ -565,8 +575,14 @@ public sealed class RegisterJourneyTests
             }
             return Task.FromResult(Result ?? new RegisterResult(975, [new(10, new(2026, 11, 17), "Synthetic", "Counter", 25, null, 975, "Uncleared")]));
         }
-        public Task<IReadOnlyList<EntryLine>>? DetailResult { get; set; }
-        public int DetailReads { get; private set; }
+        public Task<IReadOnlyList<EntryLine>>? DetailResult
+        {
+            get; set;
+        }
+        public int DetailReads
+        {
+            get; private set;
+        }
         public Task<IReadOnlyList<EntryLine>> DetailsAsync(long entry, CancellationToken ct = default)
         {
             DetailReads++;
