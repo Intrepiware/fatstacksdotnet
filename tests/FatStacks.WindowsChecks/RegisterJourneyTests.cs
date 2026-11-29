@@ -67,6 +67,39 @@ public sealed class RegisterJourneyTests
         Assert.AreEqual("Uncleared", model.Rows[1].Status);
     }
 
+    [TestMethod]
+    public async Task SelectingAnotherEntryPreservesDetailLayoutUntilItsPostingsArrive()
+    {
+        var (sessions, session) = await OpenAsync();
+        using var owned = session;
+        var first = new RegisterRow(10, new(2026, 11, 17), "First", "", 25, null, 975, "Uncleared", LineId: 1);
+        var next = first with { EntryId = 11, LineId = 3 };
+        var sibling = next with { LineId = 4 };
+        var reader = new Register { Result = new(975, [first, next, sibling]) };
+        using var model = new MainWindowViewModel { Accounts = new Accounts(), Register = reader, Session = session, Sessions = sessions };
+        await model.RefreshAsync();
+        model.SelectRegisterRow(first);
+        var previous = model.Details;
+        var pending = new TaskCompletionSource<IReadOnlyList<EntryLine>>();
+        reader.DetailResult = pending.Task;
+        var loaded = new TaskCompletionSource();
+        model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(model.LoadingDetails) && !model.LoadingDetails)
+                loaded.TrySetResult();
+        };
+        model.SelectRegisterRow(next);
+        model.SelectRegisterRow(sibling);
+        Assert.IsTrue(model.LoadingDetails);
+        Assert.AreSame(previous, model.Details);
+        Assert.HasCount(2, previous);
+        pending.SetResult([new(3, 1, "Bank", 25, 0, 0, null, null)]);
+        await loaded.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.AreEqual(3L, model.Details.Single().LineId);
+        Assert.AreSame(sibling, model.Selected);
+        Assert.AreEqual(2, reader.DetailReads);
+    }
+
     private sealed class ConfirmedReconciliation : IReconciliationService
     {
         public ReconciliationResult Result { get; } = new([0, 0, 0, 0, 0, 0, 0, 2], [0, 0, 0, 0, 0, 0, 0, 1], 1);
@@ -532,7 +565,13 @@ public sealed class RegisterJourneyTests
             }
             return Task.FromResult(Result ?? new RegisterResult(975, [new(10, new(2026, 11, 17), "Synthetic", "Counter", 25, null, 975, "Uncleared")]));
         }
-        public Task<IReadOnlyList<EntryLine>> DetailsAsync(long entry, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<EntryLine>>([new(1, 1, "Bank", 0, 25, 0, null, null), new(2, 2, "Closed counter", 25, 0, 0, null, null)]);
+        public Task<IReadOnlyList<EntryLine>>? DetailResult { get; set; }
+        public int DetailReads { get; private set; }
+        public Task<IReadOnlyList<EntryLine>> DetailsAsync(long entry, CancellationToken ct = default)
+        {
+            DetailReads++;
+            return DetailResult ?? Task.FromResult<IReadOnlyList<EntryLine>>([new(1, 1, "Bank", 0, 25, 0, null, null), new(2, 2, "Closed counter", 25, 0, 0, null, null)]);
+        }
         public Task<IReadOnlyDictionary<long, decimal>> BalancesAsync(DateOnly today, CancellationToken ct = default) => Task.FromResult<IReadOnlyDictionary<long, decimal>>(new Dictionary<long, decimal> { { 1, 975 }, { 2, 25 } });
     }
     private sealed class Connections : IBookConnectionService

@@ -174,7 +174,18 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     public string GroupTitle => TabNames[GroupIndex].ToUpperInvariant();
     public string AccountSummary => $"{accounts.Count:N0} accounts · {Currency}";
     public ObservableCollection<RegisterRow> Rows { get; } = [];
-    public ObservableCollection<EntryLine> Details { get; } = [];
+    private ObservableCollection<EntryLine> details = [];
+    public ObservableCollection<EntryLine> Details
+    {
+        get => details;
+        private set => Set(ref details, value);
+    }
+    private bool loadingDetails;
+    public bool LoadingDetails
+    {
+        get => loadingDetails;
+        private set => Set(ref loadingDetails, value);
+    }
     private IReadOnlyList<AccountRecord> accounts = [];
     private IReadOnlyDictionary<long, decimal> balances = new Dictionary<long, decimal>();
     private CancellationTokenSource? load, searchRead, detailRead;
@@ -278,7 +289,8 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     {
         get => selected; set
         {
-            if (Set(ref selected, value))
+            var sameEntry = selected is not null && selected.EntryId == value?.EntryId;
+            if (Set(ref selected, value) && !(sameEntry && (LoadingDetails || Details.Count > 0)))
                 _ = LoadDetailsAsync(value);
         }
     }
@@ -572,19 +584,20 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         if (!IsCurrent)
             return;
         using var read = NewRead(ref detailRead);
-        Details.Clear();
         if (row is null)
         {
             detailRead = null;
+            LoadingDetails = false;
+            Details.Clear();
             return;
         }
+        LoadingDetails = true;
         try
         {
             var lines = await Register.DetailsAsync(row.EntryId, read.Token);
             if (!IsCurrent || read.IsCancellationRequested || Selected?.EntryId != row.EntryId)
                 return;
-            foreach (var line in lines)
-                Details.Add(line);
+            Details = new(lines);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException)
@@ -592,10 +605,18 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             if (IsCurrent && !read.IsCancellationRequested)
             {
                 DatabaseErrors.TraceFailure("EntryDetailLoad", ex);
+                Details.Clear();
                 Status = "Entry details could not be loaded. Refresh to retry.";
             }
         }
-        finally { if (ReferenceEquals(detailRead, read)) detailRead = null; }
+        finally
+        {
+            if (ReferenceEquals(detailRead, read))
+            {
+                detailRead = null;
+                LoadingDetails = false;
+            }
+        }
     }
     public void Dispose()
     {

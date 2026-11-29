@@ -252,6 +252,18 @@ public partial class MainWindow : Window
         if (register is { } model)
             await model.SelectTreeItemAsync(e.NewValue);
     }
+    private void RegisterSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        // Opening details or selecting a larger split can shorten the rows viewport.
+        if (e.NewSize.Height >= e.PreviousSize.Height || PostingRegister.SelectedItem is not RegisterRow selected)
+            return;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (ReferenceEquals(PostingRegister.SelectedItem, selected))
+                PostingRegister.ScrollIntoView(selected);
+        }));
+    }
+
     private void RegisterSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (ReferenceEquals(e.OriginalSource, sender) && sender is System.Windows.Controls.DataGrid grid)

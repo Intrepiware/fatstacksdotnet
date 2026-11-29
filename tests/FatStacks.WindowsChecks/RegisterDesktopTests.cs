@@ -12,6 +12,60 @@ namespace FatStacks.WindowsChecks;
 public sealed class RegisterDesktopTests
 {
     [TestMethod]
+    public async Task SelectingScrolledPostingKeepsItVisibleWhenDetailsOpen()
+    {
+        if (!OperatingSystem.IsWindows() || !Environment.UserInteractive)
+            Assert.Inconclusive("Interactive Windows desktop required.");
+
+        await using var book = await BookDatabaseFixture.CreateAsync();
+        await book.InitializeAsync();
+        await book.ExecuteAsync("""
+            SET XACT_ABORT ON;
+            BEGIN TRANSACTION;
+            INSERT dbo.Account(BookId,Name,AccountTypeId,DisplayGroupId,OpenDate)
+            VALUES(1,'Bank',1,1,'20000101'),(1,'Equity',9,5,'20000101');
+            DECLARE @i int=1, @entry bigint;
+            WHILE @i <= 120
+            BEGIN
+                INSERT dbo.JournalEntry(BookId,AccountingDate,Description,EntryKind)
+                VALUES(1,CONVERT(date,SYSUTCDATETIME()),CONCAT('Posting ',@i),0);
+                SET @entry=SCOPE_IDENTITY();
+                INSERT dbo.JournalEntryLine(JournalEntryId,AccountId,LineOrder,Debit,Credit)
+                VALUES(@entry,1,1,1,0),(@entry,2,2,0,1);
+                SET @i+=1;
+            END;
+            COMMIT;
+            """);
+        using var desktop = new DesktopFixture();
+        var profile = new ConnectionProfile(Guid.NewGuid(), "Scrolling", book.Settings);
+        Assert.IsTrue((await new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector())
+            .SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
+        await desktop.StartAsync();
+        await desktop.WaitTextAsync("RegisterStatus", "120 transactions shown");
+        var grid = await desktop.WaitAsync("RegisterGrid");
+        var scroll = (ScrollPattern)grid.GetCurrentPattern(ScrollPattern.Pattern);
+        scroll.SetScrollPercent(ScrollPattern.NoScroll, 60);
+        var rows = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem);
+        var bottom = grid.FindAll(TreeScope.Children, rows).Cast<AutomationElement>()
+            .Where(x => !x.Current.IsOffscreen && !x.Current.BoundingRectangle.IsEmpty &&
+                x.Current.BoundingRectangle.Bottom <= grid.Current.BoundingRectangle.Bottom)
+            .OrderBy(x => x.Current.BoundingRectangle.Bottom).Last();
+        var button = bottom.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+        var id = button.Current.AutomationId;
+        ((SelectionItemPattern)bottom.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+        var link = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink);
+        for (var i = 0; i < 150; i++)
+        {
+            if (desktop.Find("EntryDetails")?.FindFirst(TreeScope.Descendants, link) is not null &&
+                desktop.Find(id) is { } marker && !marker.Current.IsOffscreen &&
+                grid.Current.BoundingRectangle.Contains(marker.Current.BoundingRectangle))
+                return;
+            await Task.Delay(100);
+        }
+        Assert.Fail("Opening posting details scrolled the selected transaction out of the register.");
+    }
+
+    [TestMethod]
     public async Task SearchClosedAccountLinkAndRefreshWorkThroughTheRegister()
     {
         if (!OperatingSystem.IsWindows() || !Environment.UserInteractive)

@@ -161,7 +161,7 @@
      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
     </TextBlock>
     <Grid Grid.Row="3">
-     <DataGrid x:Name="PostingRegister" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected,Mode=OneWay}" SelectionChanged="RegisterSelectionChanged" MouseDoubleClick="RegisterDoubleClicked" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False" CanUserSortColumns="False"
+     <DataGrid x:Name="PostingRegister" SizeChanged="RegisterSizeChanged" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected,Mode=OneWay}" SelectionChanged="RegisterSelectionChanged" MouseDoubleClick="RegisterDoubleClicked" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False" CanUserSortColumns="False"
                SelectionMode="Single" SelectionUnit="FullRow" GridLinesVisibility="Vertical" VerticalGridLinesBrush="#E4EAF0" BorderThickness="0" RowBackground="White" AlternatingRowBackground="#F0F8FC" Background="#F0F0F0"
                HeadersVisibility="Column" RowHeight="34" EnableRowVirtualization="True" EnableColumnVirtualization="True" AutomationProperties.AutomationId="RegisterGrid">
       <DataGrid.Resources><SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#DDEBFA"/><SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#23384E"/><SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#E8EEF5"/><SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#23384E"/></DataGrid.Resources>
@@ -188,6 +188,9 @@
      <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Visible"/><Style.Triggers><DataTrigger Binding="{Binding Selected,FallbackValue={x:Null}}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
      <StackPanel><DockPanel><ContentControl Content="{Binding Selected}" ContentTemplate="{StaticResource EntrySummaryTemplate}" Focusable="False" IsTabStop="False"/><TextBlock Text="{Binding Currency}" Margin="12,0,0,0" Foreground="#748498"/></DockPanel>
       <DataGrid ItemsSource="{Binding Details}" MaxHeight="180" Margin="0,6" Background="Transparent" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0" RowHeight="30" EnableRowVirtualization="True" EnableColumnVirtualization="True" ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.AutomationId="EntryDetails">
+       <DataGrid.Style><Style TargetType="DataGrid"><Style.Triggers>
+        <DataTrigger Binding="{Binding LoadingDetails}" Value="True"><Setter Property="Visibility" Value="Hidden"/></DataTrigger>
+       </Style.Triggers></Style></DataGrid.Style>
        <DataGrid.Columns>
         <DataGridTemplateColumn Header="Account" Width="2*" MinWidth="180"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock><Hyperlink Click="DetailAccountClicked" Tag="{Binding AccountId}" ToolTip="Open this account"><Run Text="{Binding AccountName}"/></Hyperlink></TextBlock></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
         <DataGridTemplateColumn Header="C" Width="35" CellStyle="{StaticResource StatusCell}" HeaderStyle="{StaticResource StatusHeader}" CellTemplate="{StaticResource LineStatusBadge}"/>

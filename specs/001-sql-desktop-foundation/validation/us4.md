@@ -51,3 +51,36 @@ the blank, R, and checkmark markers in both the register and lower details for c
 clipping, tooltips, and accessible names. With repeated postings in one account, make consecutive
 Space/R/C/U and Up/Down changes. Confirm that each confirmed change retains the selected line and
 visible scroll position and that balances and the matching lower-detail marker remain correct.
+
+**Windows Version:** Windows 11 Pro 26H2
+**Display Scale:** 100%
+**Application Build:** `f891264358f99132d4834d7299bde27ec28d0a31`
+
+Unit Test Results:
+
+```
+PS C:\Working\Personal\fat-stacks-net> dotnet test --project tests/FatStacks.WindowsChecks/FatStacks.WindowsChecks.csproj --filter "FullyQualifiedName~ReconciliationJourneyTests"
+Running tests from tests\FatStacks.WindowsChecks\bin\Debug\net10.0-windows\FatStacks.WindowsChecks.dll (net10.0|x64)
+tests\FatStacks.WindowsChecks\bin\Debug\net10.0-windows\FatStacks.WindowsChecks.dll (net10.0|x64) passed (1m 14s 161ms)
+
+Test run summary: Passed!
+  total: 7
+  failed: 0
+  succeeded: 7
+  skipped: 0
+  duration: 1m 14s 767ms
+```
+
+Manual test results:
+
+- Created a journal entry with two Journal Entry Lines against the same checking account; one of them marked "R"
+- Entry saved successfully. Register shows two transaction lines in the upper register with the expected line marked "R" (R amber box, centered R, no clipping), the other uncleared
+- selected the uncleared line with mouse, pressed "C". Observed the line in both the upper and lower register marked the row as cleared (green checkbox, centered, no clipping) without a flicker
+- pressed down arrow to select other line. pressed "U". Observed the line in both the upper and lower register marked the row as uncleared without a flicker
+- pressed up arrow to the cleared row. pressed "R". Observed the line in botht he upper and lower register marked the row as reconciling without a flicker. Other row remained uncleared.
+- pressed "R" again. Observed the line in both the uper and lower register marked the row as uncleared without a flicker. Other row remained uncleared.
+- toggled the first row to "R". Moused over the box in both upper and lower registers, observed a tooltip that says "Reconciling" in both places.
+- toggled the second row to "C". Moused over the green checkbox, observed a tooltip that says "Cleared" in both places.
+- toggled the second row to uncleared. Box appears centered in the column without clipping. Mousing over the box in both the upper and lower panes produces a tooltip that says "Uncleared"
+- inserted ten rows in the register with an earlier date than the test transaction. This produced scrolling in the register. Scrolled down to the test transaction and clicked it; test transaction remained visible and no visible scrolling occurred.
+- pressed up and down arrows to select different transactions. observed the selected transaction remained in view as expected with no unexpected scrolling in top register. bottom register updated as expected.
