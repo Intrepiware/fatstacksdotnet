@@ -6,12 +6,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FatStacks.Infrastructure.Securities;
 
-public sealed class SecurityService(BookDatabase database)
+public sealed class SecurityService
 {
-    public async Task<List<SecurityEntity>> ListAsync()
+    public required BookDatabase Database { private get; init; }
+    public async Task<List<SecurityEntity>> ListAsync(CancellationToken ct = default)
     {
-        await using var db = database.CreateContext();
-        return await db.Securities.AsNoTracking().OrderBy(s => s.Symbol).ToListAsync();
+        await using var db = Database.CreateContext();
+        return await db.Securities.AsNoTracking().OrderBy(s => s.Symbol).ToListAsync(ct);
     }
 
     public async Task<OperationResult<long>> SaveAsync(long? id, string symbol, string name, byte precision)
@@ -20,7 +21,7 @@ public sealed class SecurityService(BookDatabase database)
         name = name.Trim();
         if (symbol.Length is 0 or > 32 || name.Length is 0 or > 200 || precision > 8)
             return OperationResult<long>.Fail("Enter a symbol, name and precision from 0 to 8.", Outcome.ValidationFailure);
-        await using var db = database.CreateContext();
+        await using var db = Database.CreateContext();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var security = id.HasValue ? await db.Securities.SingleOrDefaultAsync(s => s.SecurityId == id) : new SecurityEntity { BookId = 1, CreateDate = DateTime.UtcNow };
         if (security is null || security.PrecisionLocked && security.QuantityPrecision != precision)

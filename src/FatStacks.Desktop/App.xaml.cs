@@ -20,8 +20,8 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             // Log only an error category, never exception text, values, or SQL details.
-            System.Diagnostics.Trace.TraceError("category=UnexpectedApplicationFailure");
-            MessageBox.Show("An unexpected application error occurred. The application will close.", "Fat Stacks.NET", MessageBoxButton.OK, MessageBoxImage.Error);
+            var message = FatStacks.Infrastructure.Diagnostics.DatabaseErrors.ReportApplicationFailure(args.Exception);
+            MessageBox.Show(message, "Fat Stacks.NET", MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
             Shutdown(1);
         };

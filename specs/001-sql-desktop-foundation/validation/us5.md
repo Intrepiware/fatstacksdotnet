@@ -33,3 +33,16 @@ The Windows journey creates the definition and both entries through the Book men
 ```powershell
 dotnet test --project tests/FatStacks.WindowsChecks/FatStacks.WindowsChecks.csproj --no-build --filter "FullyQualifiedName~SecurityJourneyTests"
 ```
+
+## Phase 23 editor verification
+
+The portable composition test resolved the settings, security and holding view models in successive book scopes. Cancelling a delayed holding read left the editor empty and the next scope received its own session token. The draft-switch command tests covered saving into the original book, discarding, cancelling and a rejected save. Date input tests covered book-local today, blank input, invalid text, leap day and both date limits. The holding warning regression checked the postings named for account-only and carrying-amount changes and removal of the warning on reversion.
+
+Real SQL opening amendments verified both cases. Moving the investment posting reset only that line and preserved the Reconciling Equity offset. Changing the carrying amount reset both reconciled postings. The returned reset IDs matched the affected persisted line IDs.
+
+The revised Windows journeys compiled. The Linux host could not start the WPF runtime. The previously recorded US5 and T134 passes predate these changes. Run the following against the current build on an interactive Windows desktop with the SQL test fixture configured.
+
+```powershell
+dotnet build FatStacks.slnx
+dotnet test --project tests/FatStacks.WindowsChecks/FatStacks.WindowsChecks.csproj --no-build --filter "FullyQualifiedName~DraftSwitchJourneyTests|FullyQualifiedName~HoldingEditorTests"
+```

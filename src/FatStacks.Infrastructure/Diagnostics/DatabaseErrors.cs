@@ -5,6 +5,11 @@ namespace FatStacks.Infrastructure.Diagnostics;
 
 public static class DatabaseErrors
 {
+    public static string ReportApplicationFailure(Exception error)
+    {
+        TraceFailure("Application", error);
+        return "An unexpected application error occurred. The application will close.";
+    }
     public static void TraceFailure(string operation, Exception error)
     {
         if (error is OperationCanceledException)

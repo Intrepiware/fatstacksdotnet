@@ -63,3 +63,28 @@ The [US3 manual test checklist](manual-us3.md) records setup, actions, and expec
 The posting rows, totals footing, inline errors, and amber reset markers are implemented.
 The owner completed the manual review with the evidence summarized above.
 The [US3 report](us3.md#manual-acceptance-closeout) records the closeout and the limits of the results.
+
+## Phase 23 story evidence
+
+The earlier P07 and P10–P17 journal results and the owner's P22 closeout still apply. The rows below link the remaining controls to their observed behavior.
+
+| Row | Evidence and limits |
+|---|---|
+| P01 | M01 recorded the reference layout screenshot. M03 checked minimum dimensions and the splitter. M04 recorded a scaling observation without additional screenshots. [Manual US2](manual-us2.md) |
+| P02 | M01 checked the shell. The two-profile Windows journey verified the active book before and after a switch and restart. [US1](us1.md) |
+| P03 | M06 checked tab order, icons, group overrides and empty tabs. The investment-only regression now verifies that a populated book gives navigation guidance on Banks and its investment account is reachable. [US2](us2.md) |
+| P04 | The full-history SQL register case checked a closed child's contribution to its parent. The Windows register journey followed the historical closed-account link. [US2](us2.md) |
+| P05 | SQL register tests checked the 90-day cutoff, inclusion of earlier balances, the exclusion of future entries and deterministic same-day ordering. [US2](us2.md) |
+| P06 | M01 covers the shell appearance. J02 and the manual US4 run cover populated posting selection and badges. A populated side-by-side comparison of numeric alignment, negative coloring, alternating rows and Payment/Deposit hover text remains open. [US4](us4.md) |
+| P08 | The SQL reference case checked description and counter-account case matching, literal metacharacters and unchanged balances. The Windows register journey searched and cleared the filter. [US2](us2.md) |
+| P09 | The SQL reference case checked all split lines. The Windows register journey followed the closed posting and preserved the entry ID. The reconciliation journey checked individual posting markers after reload. [US2](us2.md) · [US4](us4.md) |
+| P18 | Windows connection journeys verified selection, failure, profile rename, reassociation and restart. M09 checked Ctrl+O. [US1](us1.md) · [Manual US2](manual-us2.md) |
+| P19 | WindowBehaviorTests covers warning dismissal. The failed-switch journey checks recovery and emptying the previous book. Phase 23 records endpoint-specific warning results and redaction checks. [US1](us1.md) |
+| P20 | The Windows holding journey checked opening, transfer, and locked currency. The SQL tests checked independent currency and quantity scales in USD, EUR and JPY books. [US5](us5.md) |
+| P21 | RegisterDesktopTests checked stable selected entry identity through navigation and refresh. The journal journey edited and reopened the persisted entry. [US2](us2.md) · [US3](us3.md) |
+
+### Populated-register checks M21–M26
+
+M21 and M22 have SQL reference results for the accounting window, direct balance and closed-child aggregate. M23 has SQL and Windows search evidence. M24 has split-detail, closed-link and selection results. M26 has Windows reload and restart results for selected postings and SQL ordering checks. The later per-posting register displays separate debit and credit rows for the same account. The earlier zero-net and Mixed summaries in M21/M25 have been superseded. These results do not record an execution of the exact six-step manual fixture.
+
+The remaining Windows visual check is M25/P06. Open the populated split and negative-card cases in manual-us2.md, compare the rendered headings, amounts, stripes, selected row, negative color, currency and both header tooltips, and record the actual scale and observations. Check the long-split viewport from M24 with the register still visible. M08 records basic screen-reader navigation. The earlier P22 closeout identifies the 150% and Payee/Description screen-reader checks closed without individual observations.

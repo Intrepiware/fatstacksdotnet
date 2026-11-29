@@ -23,6 +23,32 @@ internal static class JournalAmountInput
     }
 }
 
+internal static class JournalDateInput
+{
+    public static bool TryShortcut(char key, string displayed, DateOnly today, out DateTime date, out string error)
+    {
+        date = default;
+        error = "";
+        var current = today;
+        if (key is '+' or '-' && !string.IsNullOrWhiteSpace(displayed) &&
+            !DateOnly.TryParse(displayed, CultureInfo.CurrentCulture, out current))
+        {
+            error = "Enter a valid date or press T for today.";
+            return false;
+        }
+        try
+        {
+            date = BookCalendar.ApplyShortcut(key, current, today).ToDateTime(TimeOnly.MinValue);
+            return true;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            error = "The date must stay between January 1, 0001 and December 31, 9999.";
+            return false;
+        }
+    }
+}
+
 public sealed record AccountSuggestion(long Id, string Path);
 public sealed class JournalLineViewModel : ObservableObject
 {
@@ -178,6 +204,15 @@ public sealed class JournalEditorViewModel : ObservableObject
     }
     private IReadOnlyList<AccountRecord> accounts = [];
     private IReadOnlyList<AccountSuggestion> suggestions = [];
+    private (DateTime?, DateTime?, string, string) initialHeader;
+    private (string, string, string, byte, long?)[] initialPostings = [];
+    private IEnumerable<(string, string, string, byte, long?)> PostingValues() =>
+        Lines.Select(line => (line.AccountText, AmountValue(line.Debit), AmountValue(line.Credit), line.Status, line.Original?.LineId));
+    private static string AmountValue(string text) => !string.IsNullOrWhiteSpace(text) && JournalAmountInput.TryParse(text, out var amount)
+        ? amount.ToString("G29", CultureInfo.InvariantCulture) : text;
+    public bool HasDraftChanges => initialHeader != (AccountingDate, BankPostingDate, Payee, Description) ||
+        !initialPostings.SequenceEqual(PostingValues());
+
     private JournalRequest? original;
     private bool validationRequested, initializing;
     private readonly Dictionary<string, string> dateErrors = [];
@@ -301,33 +336,25 @@ public sealed class JournalEditorViewModel : ObservableObject
                 Lines[0].AccountText = suggestions.FirstOrDefault(x => x.Id == id)?.Path ?? "";
         }
         initializing = false;
+        initialHeader = (AccountingDate, BankPostingDate, Payee, Description);
+        initialPostings = PostingValues().ToArray();
         UpdateResetWarning();
         RefreshValidation();
     }
-    public bool ApplyDateShortcut(char shortcut, bool bankPostingDate = false)
+    public bool ApplyDateShortcut(char shortcut, bool bankPostingDate = false, string? displayed = null)
     {
         if (IsBusy || shortcut is not ('-' or '+' or 't' or 'T'))
             return false;
         var current = bankPostingDate ? BankPostingDate : AccountingDate;
-        var day = current is { } value ? DateOnly.FromDateTime(value) : Calendar.Today;
-        try
+        var text = displayed ?? current?.ToString("d", CultureInfo.CurrentCulture) ?? "";
+        if (!JournalDateInput.TryShortcut(shortcut, text, Calendar.Today, out var day, out var error))
         {
-            day = shortcut switch
-            {
-                '-' => day.AddDays(-1),
-                '+' => day.AddDays(1),
-                _ => Calendar.Today
-            };
-        }
-        catch (ArgumentOutOfRangeException)
-        {
-            SetDateError(bankPostingDate, "The date must stay between January 1, 0001 and December 31, 9999.");
+            SetDateError(bankPostingDate, error);
             return false;
         }
-        if (bankPostingDate)
-            BankPostingDate = day.ToDateTime(TimeOnly.MinValue);
-        else
-            AccountingDate = day.ToDateTime(TimeOnly.MinValue);
+        if (bankPostingDate) BankPostingDate = day;
+        else AccountingDate = day;
+        SetDateError(bankPostingDate, "");
         return true;
     }
     private JournalLineViewModel NewLine(JournalLine? line = null)
@@ -495,7 +522,7 @@ public sealed class JournalEditorViewModel : ObservableObject
             return debits == credits ? $"{totals}    Balanced" : $"{totals}    Out of balance: {Currency} {Math.Abs(debits - credits):N2}";
         }
     }
-    public async Task<bool> SaveAsync(bool continueEntry)
+    public async Task<bool> SaveAsync(bool continueEntry, bool closeAfterSave = true)
     {
         if (IsBusy)
             return false;
@@ -544,7 +571,7 @@ public sealed class JournalEditorViewModel : ObservableObject
             Status = JournalSaveNotice.Describe(result.Value, accounts);
             if (continueEntry)
                 Initialize(null, accounts, Currency, request.AccountingDate);
-            else
+            else if (closeAfterSave)
             {
                 ShouldClose = true;
                 CloseRequested?.Invoke(this, EventArgs.Empty);

@@ -9,6 +9,38 @@ namespace FatStacks.WindowsChecks;
 public sealed class BookScopeTests
 {
     [TestMethod]
+    public async Task HoldingReadsCancelOnCloseAndNextScopeUsesNewBook()
+    {
+        var (sessions, first) = await RegisterJourneyTests.OpenAsync();
+        var builder = new ContainerBuilder();
+        using var container = builder.Build();
+        var accounts = new RegisterJourneyTests.Accounts { PendingList = new TaskCompletionSource<IReadOnlyList<FatStacks.Core.Accounts.AccountRecord>>().Task };
+        using (var scope = container.BeginLifetimeScope(b =>
+        {
+            b.RegisterModule(new BookScopeModule(first));
+            b.RegisterInstance(accounts).As<FatStacks.Core.Accounts.IAccountService>();
+        }))
+        {
+            var editor = scope.Resolve<HoldingEntryViewModel>();
+            Assert.AreEqual(first.Reads.Token, scope.Resolve<BookSettingsViewModel>().SessionReads);
+            Assert.AreEqual(first.Reads.Token, scope.Resolve<SecuritySetupViewModel>().SessionReads);
+            using var dialog = CancellationTokenSource.CreateLinkedTokenSource(editor.SessionReads);
+            var pending = editor.LoadAsync(dialog.Token);
+            Assert.IsFalse(pending.IsCompleted);
+            dialog.Cancel();
+            await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => pending);
+            Assert.IsEmpty(editor.Accounts);
+        }
+        var next = await sessions.SwitchAsync(first.Profile with { ProfileId = Guid.NewGuid() },
+            () => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
+        Assert.IsTrue(next.IsSuccess);
+        using var second = container.BeginLifetimeScope(b => b.RegisterModule(new BookScopeModule(next.Value!)));
+        Assert.AreEqual(next.Value!.Reads.Token, second.Resolve<HoldingEntryViewModel>().SessionReads);
+        Assert.AreEqual(next.Value.Reads.Token, second.Resolve<BookSettingsViewModel>().SessionReads);
+        Assert.AreEqual(next.Value.Reads.Token, second.Resolve<SecuritySetupViewModel>().SessionReads);
+    }
+
+    [TestMethod]
     public async Task ClosingResolvedBookScopeLeavesSessionDisposalWithCoordinator()
     {
         var (sessions, session) = await RegisterJourneyTests.OpenAsync();

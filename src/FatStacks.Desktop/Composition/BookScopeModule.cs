@@ -28,13 +28,13 @@ public sealed class BookScopeModule(BookSession session) : Module
         builder.RegisterType<RegisterService>().As<IRegisterService>().PropertiesAutowired();
         builder.RegisterType<MainWindowViewModel>().PropertiesAutowired();
         builder.RegisterType<AccountSetupViewModel>().PropertiesAutowired();
-        builder.RegisterType<FatStacks.Infrastructure.Books.BookSettingsService>();
-        builder.RegisterType<FatStacks.Infrastructure.Securities.SecurityService>();
-        builder.RegisterType<FatStacks.Infrastructure.Securities.HoldingQuery>();
-        builder.RegisterType<FatStacks.Core.Securities.HoldingService>();
-        builder.RegisterType<BookSettingsViewModel>();
-        builder.RegisterType<SecuritySetupViewModel>();
-        builder.RegisterType<HoldingEntryViewModel>();
+        builder.RegisterType<FatStacks.Infrastructure.Books.BookSettingsService>().PropertiesAutowired();
+        builder.RegisterType<FatStacks.Infrastructure.Securities.SecurityService>().PropertiesAutowired();
+        builder.RegisterType<FatStacks.Infrastructure.Securities.HoldingQuery>().PropertiesAutowired();
+        builder.RegisterType<FatStacks.Core.Securities.HoldingService>().PropertiesAutowired();
+        builder.RegisterType<BookSettingsViewModel>().PropertiesAutowired();
+        builder.RegisterType<SecuritySetupViewModel>().PropertiesAutowired();
+        builder.RegisterType<HoldingEntryViewModel>().PropertiesAutowired();
         builder.RegisterType<BookDatabase>().InstancePerLifetimeScope();
         builder.RegisterType<StoredProcedureRepository>().AsSelf().As<IJournalStore>().PropertiesAutowired().InstancePerLifetimeScope();
     }

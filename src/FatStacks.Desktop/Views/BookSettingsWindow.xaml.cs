@@ -6,19 +6,24 @@ namespace FatStacks.Desktop.Views;
 
 public partial class BookSettingsWindow : Window
 {
+    private readonly CancellationTokenSource reads;
     private readonly BookSettingsViewModel model;
     public BookSettingsWindow(BookSettingsViewModel model)
     {
         this.model = model;
 
+        reads = CancellationTokenSource.CreateLinkedTokenSource(model.SessionReads);
         InitializeComponent();
+        Closed += (_, _) => { reads.Cancel(); reads.Dispose(); };
         Closing += (_, e) => e.Cancel = !IsEnabled;
     }
     private async void LoadForm(object sender, RoutedEventArgs e)
     {
+        var token = reads.Token;
         try
         {
-            var settings = await model.LoadAsync();
+            var settings = await model.LoadAsync(token);
+            token.ThrowIfCancellationRequested();
             BookName.Text = settings.Name;
             Currency.ItemsSource = new[] { "USD", "EUR", "JPY" };
             Currency.SelectedItem = settings.Currency;
@@ -29,6 +34,7 @@ public partial class BookSettingsWindow : Window
             Zone.SelectedValue = settings.TimeZone;
             Save.IsEnabled = true;
         }
+        catch (Exception) when (token.IsCancellationRequested) { }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             DatabaseErrors.TraceFailure("BookSettingsLoad", ex);

@@ -77,7 +77,7 @@ public sealed class SecurityJourneyTests
         await OpenAsync("BookSettings");
         Assert.IsFalse((await desktop.WaitAsync("Currency")).Current.IsEnabled);
         await desktop.WaitTextAsync("Feedback", "Currency is fixed");
-        var holdings = await new HoldingQuery(new BookDatabase(book.Settings)).ListAsync();
+        var holdings = await new HoldingQuery { Database = new BookDatabase(book.Settings) }.ListAsync();
         CollectionAssert.AreEqual(new[] { (1m, 80m), (.234567m, 20m) }, holdings.Select(h => (h.Units, h.CarryingAmount)).ToArray());
     }
 }

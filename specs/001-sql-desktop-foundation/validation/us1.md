@@ -282,3 +282,16 @@ After the fix, both attempts returned the unrelated-schema error before migratio
 The schema retained its owner, the database trigger remained enabled, and neither
 attempt created book or migration objects. All 13 connection/setup tests passed,
 including fresh-database initialization and compatible-book reopening.
+
+## Phase 23 dedicated transport verification
+
+The Linux run used three disposable SQL Server 2022 endpoints. One presented a currently valid certificate for the loopback address, one presented a certificate from the same trusted test CA that expired in February 2024, and one used SQL Server's generated self-signed certificate. Trust for the test CA was scoped to the test process.
+
+| Endpoint | Mandatory and optional client settings | Invalid login |
+|---|---|---|
+| Trusted certificate | Both negotiated encryption. The service returned zero warnings. | SQL authentication error preserved |
+| Self-signed certificate | Both rejected initial certificate validation, then connected with encryption and the certificate-trust warning. | SQL authentication error preserved |
+| Expired certificate | Both rejected initial certificate validation, then connected with encryption and the certificate-trust warning. | SQL authentication error preserved |
+| Server explicitly reporting encryption unsupported | Both cases skipped. No dedicated plaintext endpoint was configured. | Skipped |
+
+The focused matrix passed nine cases and skipped three. It checked the session encryption reported by SQL Server and the warning returned for display. The Windows banner dismissal has separate coverage in WindowBehaviorTests. T146 still requires the three plaintext cases. Disabling force encryption on a TLS-capable SQL Server does not meet that fixture condition.

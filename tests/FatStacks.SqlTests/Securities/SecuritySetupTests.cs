@@ -14,7 +14,7 @@ public class SecuritySetupTests
     {
         await using var fixture = await BookDatabaseFixture.CreateAsync();
         await JournalWriteTests.SeedAsync(fixture);
-        var settings = new BookSettingsService(new(fixture.Settings));
+        var settings = new BookSettingsService { Database = new(fixture.Settings) };
         var save = JournalWriteTests.Service(fixture.Settings).SaveAsync(JournalWriteTests.Draft(1, 2, 10));
         var change = settings.SaveAsync("Book", "EUR", "UTC");
         await Task.WhenAll(save, change);
@@ -31,7 +31,7 @@ public class SecuritySetupTests
     {
         await using var fixture = await BookDatabaseFixture.CreateAsync();
         await fixture.InitializeAsync();
-        var definitions = new SecurityService(new(fixture.Settings));
+        var definitions = new SecurityService { Database = new(fixture.Settings) };
         var created = await definitions.SaveAsync(null, "ABC", "Example", 6);
         Assert.IsTrue(created.IsSuccess);
         Assert.IsFalse((await definitions.SaveAsync(null, "ABC", "Another", 0)).IsSuccess);

@@ -31,6 +31,11 @@ public partial class JournalEditorWindow : Window
             picker.AddHandler(TextBox.TextChangedEvent, new TextChangedEventHandler(DateTextChanged));
         }
     }
+    private async void SwitchBook(object sender, RoutedEventArgs e) => await ChangeBook(false);
+    private async void DisconnectBook(object sender, RoutedEventArgs e) => await ChangeBook(true);
+    private Task ChangeBook(bool disconnect) => Owner is MainWindow main
+        ? main.ChangeBookFromEditorAsync(this, disconnect, Model.HasDraftChanges || rejectedDateText.Count > 0 ||
+            Model.AccountingDateError.Length > 0 || Model.BankPostingDateError.Length > 0, async () => CanSave() && await Model.SaveAsync(false, closeAfterSave: false)) : Task.CompletedTask;
     private void CloseRequested(object? sender, EventArgs e)
     {
         if (!Model.IsBusy)
@@ -150,31 +155,12 @@ public partial class JournalEditorWindow : Window
             return;
         e.Handled = true;
         var bankDate = ReferenceEquals(picker, BankDateInput);
-        if (e.Text[0] is '-' or '+')
-        {
-            DateTime? current = null;
-            var text = rejectedDateText.GetValueOrDefault(picker, picker.Text);
-            if (!string.IsNullOrWhiteSpace(text))
-            {
-                if (!DateTime.TryParse(text, CultureInfo.CurrentCulture, out var parsed))
-                {
-                    Model.SetDateError(bankDate, "Enter a valid date or press T for today.");
-                    return;
-                }
-                current = parsed.Date;
-            }
-            if (bankDate)
-                Model.BankPostingDate = current;
-            else
-                Model.AccountingDate = current;
-        }
-        if (Model.ApplyDateShortcut(e.Text[0], bankDate))
-        {
-            rejectedDateText.Remove(picker);
-            picker.SetCurrentValue(DatePicker.SelectedDateProperty, bankDate ? Model.BankPostingDate : Model.AccountingDate);
-            // Also replace invalid or uncommitted text when the selected date did not change.
-            picker.Text = picker.SelectedDate!.Value.ToString("d", CultureInfo.CurrentCulture);
-        }
+        if (!Model.ApplyDateShortcut(e.Text[0], bankDate, rejectedDateText.GetValueOrDefault(picker, picker.Text)))
+            return;
+        rejectedDateText.Remove(picker);
+        var day = (bankDate ? Model.BankPostingDate : Model.AccountingDate)!.Value;
+        picker.SetCurrentValue(DatePicker.SelectedDateProperty, day);
+        picker.Text = day.ToString("d", CultureInfo.CurrentCulture);
     }
     private void DateInvalid(object? sender, DatePickerDateValidationErrorEventArgs e)
     {

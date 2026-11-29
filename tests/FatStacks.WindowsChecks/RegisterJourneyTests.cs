@@ -12,6 +12,23 @@ namespace FatStacks.WindowsChecks;
 public sealed class RegisterJourneyTests
 {
     [TestMethod]
+    public async Task InvestmentOnlyBookCanBeReachedFromEmptyBanksTab()
+    {
+        var (sessions, session) = await OpenAsync();
+        var accounts = new Accounts();
+        accounts.Clear();
+        using var model = new MainWindowViewModel { Accounts = accounts, Register = new Register(), Session = session, Sessions = sessions };
+        await model.RefreshAsync();
+        Assert.AreEqual("Create an account to start.", model.Status);
+        await accounts.SaveAsync(new(null, null, "Investment", 6, 3, new(2020, 1, 1), null));
+        await model.RefreshAsync();
+        StringAssert.Contains(model.Status, "another tab");
+        model.GroupIndex = 2;
+        Assert.AreEqual(1L, model.AccountId);
+        Assert.AreEqual("Investment", model.Tree.Single().Label);
+    }
+
+    [TestMethod]
     [DataRow(Outcome.Conflict)]
     [DataRow(Outcome.Failed)]
     public async Task RepeatedPostingSelectionSurvivesRefreshAndFailedStatusWrite(Outcome failure)

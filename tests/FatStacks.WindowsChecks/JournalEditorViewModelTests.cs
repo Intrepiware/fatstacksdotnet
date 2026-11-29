@@ -21,6 +21,21 @@ public sealed class JournalEditorViewModelTests
         return model;
     }
     [TestMethod]
+    public void DraftDecisionTracksRevertedFieldsAndNewLines()
+    {
+        var model = Editor(new FakeJournal());
+        model.Initialize(null, Accounts, "USD", Day, 1);
+        Assert.IsFalse(model.HasDraftChanges);
+        model.Description = "Unsaved";
+        Assert.IsTrue(model.HasDraftChanges);
+        model.Description = "";
+        Assert.IsFalse(model.HasDraftChanges);
+        model.Lines[0].Debit = "12";
+        Assert.IsTrue(model.HasDraftChanges);
+        model.Lines[0].Debit = "";
+        Assert.IsFalse(model.HasDraftChanges);
+    }
+    [TestMethod]
     public async Task SaveBusyExcludesDuplicateAndContinueRetainsDate()
     {
         var service = new FakeJournal();

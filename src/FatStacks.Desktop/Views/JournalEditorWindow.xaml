@@ -2,6 +2,10 @@
  Title="Journal entry" Icon="/FatStacks.Desktop;component/Assets/ApplicationIcon.ico" Width="940" Height="680" MinHeight="500" MinWidth="780" WindowStartupLocation="CenterOwner" Background="White" FontFamily="Segoe UI" FontSize="13" KeyDown="DialogKeyDown" KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.AutomationId="JournalEditor">
  <Grid Margin="24"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel Grid.Row="0" IsEnabled="{Binding Idle}">
+   <Menu HorizontalAlignment="Left"><MenuItem Header="_Book" AutomationProperties.AutomationId="EditorBookMenu">
+    <MenuItem Header="Switch book…" AutomationProperties.AutomationId="EditorSwitch" Click="SwitchBook"/>
+    <MenuItem Header="Disconnect…" AutomationProperties.AutomationId="EditorDisconnect" Click="DisconnectBook"/>
+   </MenuItem></Menu>
    <DockPanel Margin="0,0,0,16"><TextBlock Text="Journal entry" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="{Binding Currency}" HorizontalAlignment="Right" VerticalAlignment="Center"/></DockPanel>
    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition Width="180"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <StackPanel Margin="0,0,16,0"><Label Content="_Date" Target="{Binding ElementName=AccountingDateInput}"/><DatePicker x:Name="AccountingDateInput" local:JournalInputValidation.Error="{Binding AccountingDateError}" SelectedDate="{Binding AccountingDate}" DateValidationError="DateInvalid" PreviewTextInput="DateShortcutInput" ToolTip="Date shortcuts: - previous day, + next day, T today (book time zone)" AutomationProperties.Name="Accounting date" AutomationProperties.AutomationId="AccountingDate"/></StackPanel>

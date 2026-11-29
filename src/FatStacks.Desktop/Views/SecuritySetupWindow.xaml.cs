@@ -7,25 +7,31 @@ namespace FatStacks.Desktop.Views;
 
 public partial class SecuritySetupWindow : Window
 {
+    private readonly CancellationTokenSource reads;
     private readonly SecuritySetupViewModel model;
     public SecuritySetupWindow(SecuritySetupViewModel model)
     {
         this.model = model;
 
+        reads = CancellationTokenSource.CreateLinkedTokenSource(model.SessionReads);
         InitializeComponent();
+        Closed += (_, _) => { reads.Cancel(); reads.Dispose(); };
         Closing += (_, e) => e.Cancel = !IsEnabled;
     }
     private async void LoadForm(object sender, RoutedEventArgs e)
     {
+        var token = reads.Token;
         try
         {
-            var definitions = await model.ListAsync();
+            var definitions = await model.ListAsync(token);
+            token.ThrowIfCancellationRequested();
             definitions.Insert(0, new SecurityEntity { Symbol = "New definition" });
             Precision.ItemsSource = Enumerable.Range(0, 9);
             Definition.ItemsSource = definitions;
             Definition.SelectedIndex = 0;
             Save.IsEnabled = true;
         }
+        catch (Exception) when (token.IsCancellationRequested) { }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             DatabaseErrors.TraceFailure("SecuritySetupLoad", ex);

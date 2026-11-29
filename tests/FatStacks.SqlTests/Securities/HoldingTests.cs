@@ -15,6 +15,37 @@ namespace FatStacks.SqlTests.Securities;
 public class HoldingTests
 {
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task HoldingAmendmentReturnsOnlyCommittedFinancialResets(bool changeAccount)
+    {
+        await using var fixture = await BookDatabaseFixture.CreateAsync();
+        await fixture.InitializeAsync();
+        await fixture.ExecuteAsync("""
+            INSERT dbo.Security(BookId,Symbol,Name,QuantityPrecision) VALUES(1,'ABC','Example',6);
+            INSERT dbo.Account(BookId,Name,AccountTypeId,DisplayGroupId,OpenDate)
+            VALUES(1,'First',6,3,'20000101'),(1,'Equity',9,5,'20000101'),(1,'Second',6,3,'20000101');
+            """);
+        var database = new BookDatabase(fixture.Settings);
+        var store = new StoredProcedureRepository { Database = database };
+        var day = new DateOnly(2026, 11, 29);
+        var original = await store.SaveAsync(new(1, null, null, day, null, null, "", 1,
+            [new(null, null, 1, 1, 100, 0, "USD", 2, 1, 1), new(null, null, 2, 2, 0, 100, "USD", 1)], []));
+        Assert.IsTrue(original.IsSuccess, original.Message);
+        using var session = new BookSession(new(Guid.NewGuid(), "Book", fixture.Settings), new(Guid.NewGuid(), "Book", "USD", "UTC"));
+        var service = new HoldingService { Session = session, Store = store, AccountService = new AccountService { Database = database } };
+        var entry = original.Value!.Entry;
+        var result = await service.SaveAsync(new(HoldingAction.Opening, 1, 6, changeAccount ? 3 : 1, 2, 1,
+            changeAccount ? 100 : 120, day, ""), entry);
+        Assert.IsTrue(result.IsSuccess, result.Message);
+        CollectionAssert.AreEquivalent(entry.Lines.Take(changeAccount ? 1 : 2).Select(l => l.LineId!.Value).ToArray(),
+            result.Value!.ResetLineIds.ToArray());
+        var saved = await store.LoadAsync(entry.EntryId!.Value);
+        Assert.AreEqual((byte)0, saved!.Lines[0].Status);
+        Assert.AreEqual((byte)(changeAccount ? 1 : 0), saved.Lines[1].Status);
+    }
+
+    [TestMethod]
     [DataRow("USD", 2)]
     [DataRow("EUR", 2)]
     [DataRow("JPY", 0)]
@@ -24,12 +55,12 @@ public class HoldingTests
         await fixture.InitializeAsync(currency);
         await fixture.ExecuteAsync("INSERT dbo.Account(BookId,Name,AccountTypeId,DisplayGroupId,OpenDate) VALUES(1,'Broker',6,3,'20000101'),(1,'Equity',9,5,'20000101')");
         var db = new BookDatabase(fixture.Settings);
-        var definitions = new SecurityService(db);
+        var definitions = new SecurityService { Database = db };
         var definition = await definitions.SaveAsync(null, "ABC", "Example", 6);
         Assert.IsTrue(definition.IsSuccess);
         var repository = new StoredProcedureRepository { Database = db };
         using var session = new BookSession(new(Guid.NewGuid(), "Fixture", fixture.Settings), new(Guid.NewGuid(), "Book", currency, "UTC"));
-        var service = new HoldingService(session, new AccountService { Database = db }, repository);
+        var service = new HoldingService { Session = session, AccountService = new AccountService { Database = db }, Store = repository };
         decimal amount = digits == 0 ? 100m : 100.01m;
         var draft = new HoldingDraft(HoldingAction.Opening, definition.Value, 6, 1, 2, 1.234567m, amount, new(2026, 11, 28), "Opening");
         Assert.IsFalse((await service.SaveAsync(draft with
@@ -50,7 +81,7 @@ public class HoldingTests
             Lines = entry.Lines.Select(l => l with { CurrencyCode = wrongCurrency }).ToArray()
         })).IsSuccess);
         Assert.IsTrue((await repository.DeleteAsync(new(1, entry.EntryId!.Value, entry.Version!, entry.OriginalLines))).IsSuccess);
-        Assert.IsFalse((await new BookSettingsService(db).SaveAsync("Book", wrongCurrency, "UTC")).IsSuccess);
+        Assert.IsFalse((await new BookSettingsService { Database = db }.SaveAsync("Book", wrongCurrency, "UTC")).IsSuccess);
         Assert.IsFalse((await definitions.SaveAsync(definition.Value, "ABC", "Rename", 4)).IsSuccess);
         Assert.IsTrue((await definitions.SaveAsync(definition.Value, "DEF", "Renamed", 6)).IsSuccess);
     }
@@ -71,7 +102,7 @@ public class HoldingTests
         var result = await repository.SaveAsync(opening);
         Assert.IsTrue(result.IsSuccess, result.Message);
         var saved = result.Value!.Entry;
-        var definitions = new FatStacks.Infrastructure.Securities.SecurityService(new(fixture.Settings));
+        var definitions = new FatStacks.Infrastructure.Securities.SecurityService { Database = new(fixture.Settings) };
         Assert.IsFalse((await definitions.SaveAsync(1, "ABC", "Example", 5)).IsSuccess);
         var transfer = draft with
         {
@@ -95,7 +126,7 @@ public class HoldingTests
             };
             Assert.IsFalse((await repository.SaveAsync(excessive)).IsSuccess);
         }
-        var holdings = await new FatStacks.Infrastructure.Securities.HoldingQuery(new(fixture.Settings)).ListAsync();
+        var holdings = await new FatStacks.Infrastructure.Securities.HoldingQuery { Database = new(fixture.Settings) }.ListAsync();
         CollectionAssert.AreEqual(new[] { (1m, 80m), (.234567m, 20m) }, holdings.Select(h => (h.Units, h.CarryingAmount)).ToArray());
         Assert.IsFalse((await repository.SaveAsync(saved with
         {

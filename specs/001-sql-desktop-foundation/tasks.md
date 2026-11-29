@@ -553,7 +553,8 @@ Earlier task checkboxes do not establish that the current requirements are satis
 
 **Order:** T109 establishes the row layout used by T110–T112. Complete those editor changes
 before T116 verifies them. T130 completes the applicable reconciliation implementation
-previously tracked by T108; T134 tracks the remaining Windows security-quantity reset check. Complete T114–T119 as their required implementations become available. Finish the
+previously tracked by T108. T134's Windows security-quantity reset verification is recorded in
+`validation/us4.md`. Complete T114–T119 as their required implementations become available. Finish the
 acceptance report in T117 after the relevant verification and package checks.
 
 **US3 execution status:** T109–T112 are implemented. The owner closed the US3 manual
@@ -713,7 +714,7 @@ Use T129–T133 for the first US4 implementation. They carry forward the applica
 - [X] T131 [US4] CRITICAL — F55. Bind the upper register C control to the selected posting and its versioned update. Click or focused Space cycles states. R and C toggle their respective states and U sets Uncleared on the selected row. Up/Down selects adjacent postings, refreshes lower details, and keeps the selection visible. Preserve text-input shortcuts. Show the neutral white blank, amber R, and green checkmark with accessible names and tooltips. On stale or unconfirmed updates retain the prior displayed state and show an actionable red notice. A status-only change produces no financial reset notice per FR-017/021/022 and US4/AC1–AC4 (missing).
 - [X] T132 [US4] HIGH — F56. Replace the lower details grid’s full-word Status column in MainWindow.xaml with a compact read-only C column between Account and Debit. Use the same three markers, colors, full accessible names, and tooltips as the upper control. Refresh all posting details after a confirmed change per FR-009/022 and US4/AC3 (partial).
 - [X] T133 [US4] HIGH — F57. Update the T048/T049/T053 verification cases for individual register lines. Exercise all six distinct ordered state pairs on a two-account transfer through refresh and restart. Cover repeated lines in one account with separate balances and stable selection, keyboard and mouse actions, lower-detail accessibility, status-only edits, stale line/header versions, concurrent journal edits, and rollback. Run the SQL and Windows journeys and record outcomes in validation/us4.md per SC-005, FR-017/021–023, and US4/AC1–AC5 (missing).
-- [ ] T134 [US4] HIGH — F58. The holding editor is available. The SQL quantity-reset regression passes. Interactive Windows verification remains open. Using the holding editor, verify that changing a saved security quantity resets only the affected line to Uncleared, preserves unaffected statuses, and persists after reload. Retain the existing monetary-reset and new-line draft behavior per FR-023, US4/AC5, and T058/T113 (partial).
+- [x] T134 [US4] HIGH — F58. Verify that editing a saved security quantity resets only the affected line to Uncleared, preserves unaffected statuses, and persists after reload using the holding editor. SQL and interactive Windows results are recorded in `validation/us5.md` and `validation/us4.md` per FR-023, US4/AC5, and T058/T113.
 
 ## Phase 20: Convergence
 
@@ -729,3 +730,27 @@ Use T129–T133 for the first US4 implementation. They carry forward the applica
 ## Phase 22: Convergence
 
 - [X] T140 [US1] HIGH — F64. Extend the pre-migration check in `DatabaseSetup.cs` to reject a database containing only a user-created schema or only a database-scoped DDL trigger. SQL Server records these in `sys.schemas` and `sys.triggers`, outside the existing object/type checks. Distinguish built-in schemas and system triggers from user-created ones. Add both cases to the real SQL connection tests and verify rejection before migration, preservation of the original schema or trigger, and absence of book and grate objects. Retain fresh-database initialization and compatible-book reopening per FR-005, US1/AC9, and the plan’s explicit initialization decision (partial).
+
+
+## Phase 23: Convergence
+
+Scope covers US1–US5 and their shared behavioral verification. The Windows US5 journey and the quantity-only amendment in T134 have recorded passing results. Carry existing results forward when completing the evidence tasks below.
+
+- [X] T141 [US5] CRITICAL — F65. Change the seven constructor-injected settings, securities, and holdings services/view models registered in BookScopeModule to the project's required property injection. Preserve book-scoped resolution and operation-owned contexts. Extend the composition test to resolve and exercise the dependencies across a book switch per Constitution technology constraints and plan, Lifetimes and Dependency Injection (contradicts).
+- [X] T142 [US5] CRITICAL — F66. Thread dialog and session cancellation through settings, definition, account and holding reads in BookSettingsWindow, SecuritySetupWindow and HoldingEntryWindow. Cancel outstanding reads on close and prevent late success or error from updating a closed dialog. Exercise closing during a delayed load and opening another book. Preserve the pending-write close guard per Constitution V, FR-003/004 and the plan's view-owned cancellation sources (partial).
+- [ ] T143 [US1] HIGH — F67. Wire the actual desktop draft decision into switch and disconnect. ConnectionViewModel and MainWindow currently supply unconditional Discard callbacks and the modal editors provide no switch-with-draft path. Exercise Save, Discard, Cancel and a failed Save through the desktop. Verify Cancel or failed Save preserves the draft and original book, and a confirmed Save completes in the original book before switching per FR-004 and US1/AC8 (partial).
+- [ ] T144 [US5] HIGH — F68. Reuse the journal accounting-date behavior in HoldingEntryWindow. Support previous/next day and book-local today, retain invalid text until corrected, and prevent an invalid displayed date from submitting an earlier SelectedDate. Cover blank, invalid, and boundary dates on opening and amendment per FR-019 and US3/AC14 (partial).
+- [ ] T145 [US4] [US5] HIGH — F69. Add the pre-save reconciliation warning to holding amendments when an account or carrying-amount edit would clear a saved Cleared or Reconciling posting. Identify each affected posting, clear its warning when its original values are restored, and verify the post-save register confirmation matches the committed reset IDs. Exercise a carrying-amount edit and an account-only edit through the holding editor. Preserve T134's verified quantity-only behavior per FR-023 and US4/AC5 (partial).
+- [ ] T146 [US1] HIGH — F70. Execute the existing T114 dedicated SQL transport matrix for trusted TLS, plaintext, self-signed certificates and expired certificates. Record actual encryption, visible warnings and preserved login failures for the configured fixtures in validation/us1.md. The 12 skips in the full Windows run supply no endpoint results per FR-030 and T018/T077/T114 (partial).
+- [X] T147 HIGH — F71. Complete the remaining T115 synthetic sentinel cases across connection, SQL-command and application/global exception paths. Assert sensitive values stay out of captured output while the operation or failure category remains diagnosable. Retain the existing journal checks and record executed cases per FR-029/031 and T062/T079/T115 (partial).
+- [ ] T148 [US2] HIGH — F72. Complete the story parity evidence in validation/ui-parity.md. Map each outstanding Retain/Adapt row to its specific existing automated or manual result, including the Windows register, reconciliation and holding journeys. Reconcile the populated-register cases M21–M26 against current evidence, then run uncovered behavioral, visual and accessibility checks. Preserve the owner's US3 closeout and identify any individual checks closed without observation per FR-009, SC-002 and T064/T080/T094/T097/T116 (partial).
+- [X] T149 [US2] MEDIUM — F73. Correct MainWindowViewModel.ReadRegisterAsync so a tab containing no selectable account in a populated book explains the empty tab or offers navigation to another tab. Reserve the create-first-account prompt for a genuinely empty book. Test an investment-only book on the Banks tab and verify its investment register is reachable per FR-007/009 and US2/AC3 (partial).
+
+
+Phase 23 verification status
+
+- T141, T142 and T149 passed portable composition, cancellation and register regressions. T142 also has a compiled Windows close-during-load case.
+- T143–T145 are implemented. Desktop command and view-model tests cover the draft decisions, displayed-date shortcuts and warning reversion. SQL tests verify persisted reset IDs for account-only and carrying-amount changes. The interactive draft-switch and holding-editor journeys still need execution on Windows.
+- T146 passed nine dedicated endpoint cases. The three plaintext cases require a server explicitly reporting encryption unsupported. [Transport results](validation/us1.md)
+- T147 passed the SQL-command and connection failure sentinel checks, the application failure reporter check, and the existing journal diagnostic regressions.
+- T148 maps the baseline rows to SQL, Windows and manual evidence. The populated-register visual observations remain open. [Parity results](validation/ui-parity.md)

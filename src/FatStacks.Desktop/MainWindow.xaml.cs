@@ -229,6 +229,48 @@ public partial class MainWindow : Window
         Render();
         Warning.Text = Connections.Warnings;
     }
+    internal async Task ChangeBookFromEditorAsync(Window editor, bool disconnect, bool hasDraft, Func<Task<bool>> save)
+    {
+        var original = Sessions.Active;
+        var dialog = disconnect ? null : new ConnectionWindow(Connections) { Owner = editor };
+        Task<UnsavedDecision> Decide()
+        {
+            if (!hasDraft || !ReferenceEquals(Sessions.Active, original)) return Task.FromResult(UnsavedDecision.Discard);
+            var choice = MessageBox.Show(dialog?.IsVisible == true ? dialog : editor,
+                "Save this entry before leaving the book? Choose No to discard it.",
+                "Unsaved entry", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
+            return Task.FromResult(choice switch
+            {
+                MessageBoxResult.Yes => UnsavedDecision.Save,
+                MessageBoxResult.No => UnsavedDecision.Discard,
+                _ => UnsavedDecision.Cancel
+            });
+        }
+        var previousDecision = Connections.ResolveDraft;
+        var previousSave = Connections.SaveDraft;
+        void ReturnToEditor(object? sender, EventArgs args) => Dispatcher.BeginInvoke(new Action(dialog!.Close));
+        try
+        {
+            if (disconnect)
+                await Sessions.DisconnectAsync(Decide, save);
+            else
+            {
+                Connections.ResolveDraft = Decide;
+                Connections.SaveDraft = save;
+                Connections.ReturnToDraft += ReturnToEditor;
+                dialog!.ShowDialog();
+            }
+        }
+        finally
+        {
+            Connections.ReturnToDraft -= ReturnToEditor;
+            Connections.ResolveDraft = previousDecision;
+            Connections.SaveDraft = previousSave;
+        }
+        if (!ReferenceEquals(Sessions.Active, original)) editor.Close();
+        Render();
+        Warning.Text = Connections.Warnings;
+    }
     private void ExitClicked(object sender, RoutedEventArgs e) => Close();
     private void ConnectionsClicked(object sender, RoutedEventArgs e) => ShowConnections();
     private async void DisconnectClicked(object sender, RoutedEventArgs e)

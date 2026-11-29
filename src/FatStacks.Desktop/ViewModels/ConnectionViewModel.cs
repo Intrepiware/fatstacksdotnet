@@ -24,6 +24,9 @@ public sealed class ConnectionViewModel : ObservableObject
     }
     public ObservableCollection<ConnectionProfile> Profiles { get; } = [];
     public event EventHandler? Opened;
+    public event EventHandler? ReturnToDraft;
+    internal Func<Task<UnsavedDecision>> ResolveDraft { get; set; } = () => Task.FromResult(UnsavedDecision.Discard);
+    internal Func<Task<bool>> SaveDraft { get; set; } = () => Task.FromResult(true);
     public string? ActiveProfileFriendlyName => Sessions.Active is { } active
         ? Profiles.FirstOrDefault(x => x.ProfileId == active.Profile.ProfileId)?.FriendlyName ?? active.Profile.FriendlyName
         : null;
@@ -222,9 +225,10 @@ public sealed class ConnectionViewModel : ObservableObject
             Status = "Choose a unique profile name.";
             return;
         }
-        var result = await Sessions.SwitchAsync(profile, () => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true), token);
+        var result = await Sessions.SwitchAsync(profile, ResolveDraft, SaveDraft, token);
         Status = result.IsSuccess ? "Book opened." : result.Message;
         Warnings = string.Join(Environment.NewLine, result.Warnings ?? []);
+        if (result.Outcome == Outcome.Cancelled) ReturnToDraft?.Invoke(this, EventArgs.Empty);
         if (result.IsSuccess)
         {
             if (!await LoadAsync())

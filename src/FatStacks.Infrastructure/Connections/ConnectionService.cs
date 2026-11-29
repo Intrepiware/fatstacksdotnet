@@ -43,6 +43,7 @@ public sealed class ConnectionService : IBookConnectionService
         }
         catch (Exception ex) when (ex is SqlException or ArgumentException or InvalidOperationException or OperationCanceledException)
         {
+            DatabaseErrors.TraceFailure("BookConnection", ex);
             return DatabaseErrors.Result<BookInfo>(ex);
         }
     }
