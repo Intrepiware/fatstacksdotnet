@@ -19,7 +19,10 @@ public sealed class BookScopeTests
         var accounts = firstScope.Resolve<IAccountService>();
         Assert.AreSame(accounts, firstScope.Resolve<IAccountService>());
 
-        var result = await sessions.SwitchAsync(first.Profile with { ProfileId = Guid.NewGuid() },
+        var result = await sessions.SwitchAsync(first.Profile with
+        {
+            ProfileId = Guid.NewGuid()
+        },
             () => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
         Assert.IsTrue(result.IsSuccess);
         using var second = result.Value!;
