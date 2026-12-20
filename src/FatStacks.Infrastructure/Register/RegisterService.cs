@@ -6,6 +6,10 @@ namespace FatStacks.Infrastructure.Register;
 
 public sealed class RegisterService : IRegisterService
 {
+    public required IAccountService Accounts
+    {
+        private get; init;
+    }
     public required BookDatabase Database
     {
         private get; init;
@@ -23,9 +27,24 @@ public sealed class RegisterService : IRegisterService
     public async Task<IReadOnlyList<EntryLine>> DetailsAsync(long entryId, CancellationToken ct = default)
     {
         await using var db = Database.CreateContext();
-        var accounts = await new FatStacks.Infrastructure.Accounts.AccountService { Database = Database }.ListAsync(ct);
-        var lines = await db.JournalEntryLines.AsNoTracking().Where(x => x.JournalEntryId == entryId).OrderBy(x => x.LineOrder).ToListAsync(ct);
-        return lines.Select(x => new EntryLine(x.JournalEntryLineId, x.AccountId, AccountCatalog.Path(accounts.Single(a => a.AccountId == x.AccountId), accounts), x.Debit, x.Credit, x.ReconciliationStatus, x.SecurityId, x.Quantity)).ToArray();
+        var accounts = await Accounts.ListAsync(ct);
+        var lines = await (from line in db.JournalEntryLines.AsNoTracking()
+                           join security in db.Securities on line.SecurityId equals security.SecurityId into definitions
+                           from security in definitions.DefaultIfEmpty()
+                           where line.JournalEntryId == entryId
+                           orderby line.LineOrder
+                           select new
+                           {
+                               Line = line,
+                               security.Symbol,
+                               Precision = (byte?)security.QuantityPrecision
+                           }).ToListAsync(ct);
+        return lines.Select(row =>
+        {
+            var x = row.Line;
+            return new EntryLine(x.JournalEntryLineId, x.AccountId, AccountCatalog.Path(accounts.Single(a => a.AccountId == x.AccountId), accounts),
+                x.Debit, x.Credit, x.ReconciliationStatus, x.SecurityId, x.Quantity, row.Symbol, row.Precision);
+        }).ToArray();
     }
     public async Task<IReadOnlyDictionary<long, decimal>> BalancesAsync(DateOnly today, CancellationToken ct = default)
     {

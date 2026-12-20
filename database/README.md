@@ -72,3 +72,11 @@ row per selected-account line with the line ID and both version tokens used by r
 `SaveJournalEntry` accepts reconciliation status changes on existing and new journal lines.
 Existing financial data, table definitions, and runtime grants already support this update.
 Schema version remains 1.
+
+## US5 journal package compatibility
+
+The US5 desktop requires schema version 2. Before opening an existing version 1 book
+with this build, deploy the current grate package through explicit maintenance with
+the folder mapping above. The migration preserves security identities and locks
+precision for existing movements. The afterMigration step publishes version 2 after
+the holding-history function and both journal procedures are installed.

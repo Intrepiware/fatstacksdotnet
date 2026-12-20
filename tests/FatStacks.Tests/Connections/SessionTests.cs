@@ -1,3 +1,6 @@
+using Autofac;
+using FatStacks.Desktop.Composition;
+using FatStacks.Desktop.ViewModels;
 using FatStacks.Core.Contracts;
 using FatStacks.Core.Connections;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -14,7 +17,7 @@ public sealed class SessionTests
     {
         var sql = new FakeConnection();
         var store = new MemoryStore();
-        var session = new BookSessionCoordinator(sql, store);
+        var session = new BookSessionCoordinator { Connections = sql, Profiles = store };
         await session.SwitchAsync(Profile("A"), Discard, Saved);
         var first = session.Active!;
         await session.SwitchAsync(Profile("B"), () => Task.FromResult(UnsavedDecision.Cancel), Saved);
@@ -28,7 +31,7 @@ public sealed class SessionTests
     [TestMethod]
     public async Task SwitchWaitsForCapturedWriteAndRejectsOldRead()
     {
-        var session = new BookSessionCoordinator(new FakeConnection(), new MemoryStore());
+        var session = new BookSessionCoordinator { Connections = new FakeConnection(), Profiles = new MemoryStore() };
         await session.SwitchAsync(Profile("A"), Discard, Saved);
         var first = session.Active!;
         using var write = first.BeginWrite();
@@ -43,7 +46,7 @@ public sealed class SessionTests
     [TestMethod]
     public async Task FailedPreferenceWriteDoesNotUndoOpen()
     {
-        var session = new BookSessionCoordinator(new FakeConnection(), new MemoryStore { FailSave = true });
+        var session = new BookSessionCoordinator { Connections = new FakeConnection(), Profiles = new MemoryStore { FailSave = true } };
         var result = await session.SwitchAsync(Profile("A"), Discard, Saved);
         Assert.IsTrue(result.IsSuccess);
         Assert.IsNotNull(session.Active);
@@ -53,7 +56,7 @@ public sealed class SessionTests
     public async Task CancelPendingOpenLeavesDisconnected()
     {
         var connection = new FakeConnection { Wait = true };
-        var session = new BookSessionCoordinator(connection, new MemoryStore());
+        var session = new BookSessionCoordinator { Connections = connection, Profiles = new MemoryStore() };
         using var cancel = new CancellationTokenSource();
         var open = session.SwitchAsync(Profile("A"), Discard, Saved, cancel.Token);
         cancel.Cancel();
@@ -68,7 +71,7 @@ public sealed class SessionTests
     public async Task DraftDecisionControlsSwitch(UnsavedDecision decision, bool saved, bool switches, int expectedSaves)
     {
         var store = new MemoryStore();
-        var session = new BookSessionCoordinator(new FakeConnection(), store);
+        var session = new BookSessionCoordinator { Connections = new FakeConnection(), Profiles = store };
         await session.SwitchAsync(Profile("A"), Discard, Saved);
         var first = session.Active!;
         var reads = first.Reads.Token;
@@ -93,7 +96,7 @@ public sealed class SessionTests
     public async Task DraftDecisionControlsDisconnect(UnsavedDecision decision, bool saved, bool disconnects, int expectedSaves)
     {
         var store = new MemoryStore();
-        var session = new BookSessionCoordinator(new FakeConnection(), store);
+        var session = new BookSessionCoordinator { Connections = new FakeConnection(), Profiles = store };
         await session.SwitchAsync(Profile("A"), Discard, Saved);
         var first = session.Active!;
         var reads = first.Reads.Token;
@@ -121,6 +124,26 @@ public sealed class SessionTests
         Assert.IsTrue(reads.IsCancellationRequested);
         Assert.AreEqual(1, cancellations);
         Assert.Throws<InvalidOperationException>(() => session.BeginWrite());
+    }
+
+    [TestMethod]
+    public async Task StartupResolvesApplicationServicesAndOpensTheRememberedProfile()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterModule(new ConnectionModule("unused"));
+        var store = new MemoryStore();
+        builder.RegisterInstance(store).As<IProfileStore>();
+        builder.RegisterInstance(new FakeConnection()).As<IBookConnectionService>();
+        using var container = builder.Build();
+        var profile = Profile("Remembered");
+        await store.SaveAsync(new(1, [profile], profile.ProfileId));
+        var result = await container.Resolve<StartupViewModel>().OpenLastAsync(default);
+        Assert.IsNotNull(result);
+        Assert.IsTrue(result.IsSuccess);
+        using var active = container.Resolve<BookSessionCoordinator>().Active;
+        Assert.AreSame(result.Value, active);
+        Assert.AreEqual(profile.ProfileId, active!.Profile.ProfileId);
+        Assert.IsNotNull(container.Resolve<IDatabaseSetup>());
     }
 
     private sealed class FakeConnection : IBookConnectionService

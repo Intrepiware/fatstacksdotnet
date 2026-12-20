@@ -90,3 +90,24 @@ Manual test results:
 
 The automated journey's UI Automation checks observe the three status names (Uncleared,
 Reconciling, and Cleared) on the register controls and in the lower details.
+
+## T134 Test Results
+
+### Test Script
+
+Use a **disposable test book** on Windows. T134 is about editing a _saved_ security quantity and checking that only that line’s reconciliation status resets.
+
+1. Create a security with quantity precision 6, such as `ABC`, and make sure the book has an Investment account and an Equity account.
+2. From **Book → Holdings**, create an opening holding: `1.234567` units in the Investment account, with a `100.00` carrying amount and the Equity account as the offset. Save it.
+3. In the register, select the Investment account and mark the opening’s security line **Cleared**. Select the Equity account and mark the offset line **Reconciling**. Refresh and confirm both states.
+4. Return to the Investment account, select the opening entry, and press **E** to edit it. In the Holdings editor, change only the quantity to `2.000000`. Keep the security, accounts, date, and `100.00` carrying amount unchanged. Save.
+5. Verify the Investment line resets to **Uncleared** and the Equity offset line remains **Reconciling**. Check the selected entry’s lower details pane too. Note whether the UI explains which line was reset.
+6. Refresh the register—or close and reopen the test book—and confirm both statuses persist. Verify the holding now shows `2.000000` units with a `100.00` carrying amount.
+
+### Results
+
+**Windows Version:** Windows 11 Pro 26H2
+**Display Scale:** 100%
+**Application Build:** `030ea5f90408e69e52d192cb6aada6c2e0987fe2`
+
+Test script manually run, and all expected steps were observed as described. The unchanged offset status **DID NOT** reset, and the edited security line **DID** reset (as expected).

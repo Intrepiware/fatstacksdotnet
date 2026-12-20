@@ -33,7 +33,7 @@ public sealed class JournalJourneyTests
         var entry = result.Value!.Entry;
 
         using var desktop = new DesktopFixture();
-        var store = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var store = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         var profile = new ConnectionProfile(Guid.NewGuid(), "Stale selection", book.Settings);
         Assert.IsTrue((await store.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();
@@ -61,7 +61,7 @@ public sealed class JournalJourneyTests
         await book.InitializeAsync();
         await book.ExecuteAsync("INSERT dbo.Account(BookId,Name,AccountTypeId,DisplayGroupId,OpenDate) VALUES(1,N'Bank',1,1,'20000101'),(1,N'Equity',9,5,'20000101'),(1,N'Expense A',11,4,'20000101'),(1,N'Expense B',11,4,'20000101');");
         using var desktop = new DesktopFixture();
-        var store = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var store = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         var profile = new ConnectionProfile(Guid.NewGuid(), "Journal walkthrough", book.Settings);
         Assert.IsTrue((await store.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();

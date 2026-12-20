@@ -1,0 +1,9 @@
+<Window x:Class="FatStacks.Desktop.Views.BookSettingsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Book settings" Width="510" Height="620" WindowStartupLocation="CenterOwner" Loaded="LoadForm">
+ <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+  <Label Content="Book name" Target="{Binding ElementName=BookName}"/><TextBox x:Name="BookName" />
+  <Label Content="Currency" Target="{Binding ElementName=Currency}"/><ComboBox x:Name="Currency" />
+  <Label Content="Time zone" Target="{Binding ElementName=Zone}"/><ComboBox x:Name="Zone" DisplayMemberPath="DisplayName" SelectedValuePath="Id"/>
+  <TextBlock x:Name="Feedback" Foreground="DarkRed" TextWrapping="Wrap" Margin="0,10"/>
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button x:Name="Save" Content="Save" Click="SaveForm" IsEnabled="False"/><Button Content="Close" IsCancel="True"/></StackPanel>
+ </StackPanel></ScrollViewer>
+</Window>

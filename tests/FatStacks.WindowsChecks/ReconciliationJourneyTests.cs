@@ -30,7 +30,7 @@ public sealed class ReconciliationJourneyTests
 
         using var desktop = new DesktopFixture();
         var profile = new ConnectionProfile(Guid.NewGuid(), "Reconciliation", book.Settings);
-        var store = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var store = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         Assert.IsTrue((await store.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();
         const string first = "RegisterC_1", second = "RegisterC_2";
@@ -104,7 +104,7 @@ public sealed class ReconciliationJourneyTests
             """);
         using var desktop = new DesktopFixture();
         var profile = new ConnectionProfile(Guid.NewGuid(), "Status pair", book.Settings);
-        var store = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var store = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         Assert.IsTrue((await store.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();
         await ChooseAsync("RegisterC_1", bank);
@@ -136,8 +136,8 @@ public sealed class ReconciliationJourneyTests
             var row = await desktop.WaitForDescendantAsync("RegisterGrid",
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem));
             ((SelectionItemPattern)row.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
-            var link = await desktop.WaitForDetailLinkAsync(account);
-            ((InvokePattern)link.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+            var accountButton = await desktop.WaitForDetailAccountAsync(account);
+            ((InvokePattern)accountButton.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
             await desktop.WaitTextAsync("RegisterAccountTitle", account);
         }
     }

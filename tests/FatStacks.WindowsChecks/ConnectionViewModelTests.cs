@@ -8,6 +8,30 @@ namespace FatStacks.WindowsChecks;
 public sealed class ConnectionViewModelTests
 {
     [TestMethod]
+    [DataRow(UnsavedDecision.Cancel, false, false)]
+    [DataRow(UnsavedDecision.Save, false, false)]
+    [DataRow(UnsavedDecision.Save, true, true)]
+    [DataRow(UnsavedDecision.Discard, false, true)]
+    public async Task DesktopOpenResolvesDraftBeforeLeavingItsBook(UnsavedDecision decision, bool saveSucceeds, bool switches)
+    {
+        var (model, _, _) = await ModelAsync();
+        model.OpenCommand.Execute(null);
+        var original = model.Sessions.Active;
+        var saves = 0;
+        model.ResolveDraft = () => Task.FromResult(decision);
+        model.SaveDraft = () =>
+        {
+            Assert.AreSame(original, model.Sessions.Active);
+            saves++;
+            return Task.FromResult(saveSucceeds);
+        };
+        model.Database = "Second";
+        model.OpenCommand.Execute(null);
+        Assert.AreEqual(switches, !ReferenceEquals(original, model.Sessions.Active));
+        Assert.AreEqual(decision == UnsavedDecision.Save ? 1 : 0, saves);
+    }
+
+    [TestMethod]
     public async Task RepeatedNewProfileClearsPasswordPresentationAndSavedCredential()
     {
         var (model, store, _) = await ModelAsync();
@@ -166,7 +190,7 @@ public sealed class ConnectionViewModelTests
         });
         var store = new MemoryStore { State = new(1, [profile], null) };
         var connections = new FakeConnections();
-        var model = new ConnectionViewModel { Store = store, Connections = connections, Sessions = new(connections, store), Setup = new UnusedSetup() };
+        var model = new ConnectionViewModel { Store = store, Connections = connections, Sessions = new() { Connections = connections, Profiles = store }, Setup = new UnusedSetup() };
         await model.LoadAsync();
         model.Selected = model.Profiles.Single();
         return (model, store, connections);

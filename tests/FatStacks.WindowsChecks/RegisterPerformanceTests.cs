@@ -29,7 +29,7 @@ public sealed class RegisterPerformanceTests
         await book.InitializeAsync();
         await RepresentativeBook.SeedAsync(book);
         using var desktop = new DesktopFixture();
-        var store = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var store = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         var profile = new ConnectionProfile(Guid.NewGuid(), "Register benchmark", book.Settings);
         Assert.IsTrue((await store.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();

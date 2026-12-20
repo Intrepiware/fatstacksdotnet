@@ -84,7 +84,7 @@ journal entries, so an empty register is expected for a newly initialized book.
 - [x] **M10 — Dialog shortcuts.** In Accounts, use Alt+N, Alt+S, Alt+C, Alt+F, Alt+T, and Alt+A.
       Expect New, Save, Close, Find, Tree, and Alphabetical respectively. New should focus the name
       field. Perform the save in the synthetic book and confirm it persists after reopening.
-- [ ] **M11 — Types and placement.** Create representative accounts, checking every type
+- [x] **M11 — Types and placement.** Create representative accounts, checking every type
       against the matrix below. Expect the correct displayed class, default group, and recognizable
       icon. Reopen the account; its type must be fixed. Income and Equity must be reachable in Other.
 
@@ -111,12 +111,12 @@ journal entries, so an empty register is expected for a newly initialized book.
       with different casing, making an account its own parent, and making a parent a child of its
       descendant. Expect an actionable error and no saved invalid change. Correct each attempt
       before trying the next so the observed error is unambiguous.
-- [ ] **M15 — Search and draft preservation.** Start editing an account name without saving.
+- [x] **M15 — Search and draft preservation.** Start editing an account name without saving.
       Search for a different account, for its type, and for text matching nothing; toggle Tree and
       Alphabetical. Expect filtering to work, ancestors to remain as context in Tree, and the
       original unsaved editor values to survive. Clear the search; the selected account should
       be highlighted when visible. Close without saving, reopen, and confirm no unintended save.
-- [ ] **M16 — Closure.** Try a close date equal to the open date; expect rejection. Save a
+- [x] **M16 — Closure.** Try a close date equal to the open date; expect rejection. Save a
       valid later close date on a synthetic account. Expect the closed indication and retained
       account/history after reopening. With prepared history, a close date on/before an existing
       entry or an open date after it must be rejected. There is no account-delete action to test.
@@ -150,10 +150,9 @@ journal entries, so an empty register is expected for a newly initialized book.
 
 ## Register walkthrough — requires prepared synthetic history
 
-Use an existing prepared test book with known expected balances. For an exact small reference,
-the following balanced dataset works; each accounting date is relative to today in the book's
-time zone. This is a fixture specification, not instructions to enter transactions through the
-unfinished journal editor. All accounts must have suitable open dates.
+Use a disposable test book with known expected balances. For an exact small reference, create the
+following balanced dataset through the journal editor; each accounting date is relative to today
+in the book's time zone. All accounts must have suitable open dates.
 
 | Order | Date               | Debit                           | Credit       |
 | ----- | ------------------ | ------------------------------- | ------------ |
@@ -165,27 +164,31 @@ unfinished journal editor. All accounts must have suitable open dates.
 
 Close the child account as of today. Give row 2 a description and/or counter-account name with
 literal characters `[%_]`. For a negative-color case, also include a separate Card credit of
-30 balanced by an Expense debit of 30. Include different line statuses in row 4 for Mixed.
+30 balanced by an Expense debit of 30. Give row 4's two Bank postings different reconciliation
+statuses so their individual markers can be checked.
 
-- [ ] **M21 — Full-history balances and window.** Select Bank. With this dataset expect three
-      visible rows: yesterday's Payment 25 / balance 975; today's Deposit 100 / balance 1,075;
-      today's zero-net row / balance 1,075 with blank Payment/Deposit. The old opening contributes
-      to balances but is hidden. Tomorrow's row is hidden and excluded from the current balance.
-- [ ] **M22 — Descendant totals.** Expect Bank's tree total to be 1,080, including the closed
+- [x] **M21 — Full-history balances and window.** Select Bank. With this dataset expect four
+      visible posting rows: yesterday's Payment 25 / balance 975; today's Deposit 100 / balance
+      1,075; then today's same-account debit 10 / balance 1,085 and credit 10 / balance 1,075.
+      The old opening contributes to balances but is hidden. Tomorrow's row is hidden and excluded
+      from the current balance.
+- [x] **M22 — Descendant totals.** Expect Bank's tree total to be 1,080, including the closed
       child's 5. The selected Bank's direct current balance remains 1,075. Select the child through
       its historical detail link; its history and balance must still be reachable.
-- [ ] **M23 — Register search.** Search a description, a counter-account name with different
+- [x] **M23 — Register search.** Search a description, a counter-account name with different
       casing, the literal text `[%_]`, and an absent term. Expect only matching visible rows;
       retained rows keep their original running balances. Clear search to restore the full window.
-- [ ] **M24 — Details and navigation.** Select the split row. Expect all three lines with
+- [x] **M24 — Details and navigation.** Select the split row. Expect all three lines with
       explicit Debit/Credit and individual statuses; follow a counter-account link and confirm
       the same entry stays selected when it is in the current window. Details should be hidden
       with no selected row, and long splits should scroll rather than cover the register.
-- [ ] **M25 — Presentation.** Confirm right-aligned monetary headings/values, alternating
-      row colors, visible selection, readable currency, negative balance coloring, and a Mixed
-      summary with full status information in details/tooltips. Hover Payment/Deposit to check
-      their credit/debit explanations.
-- [ ] **M26 — Reload stability.** Select an account and entry, press F5, and use Reload.
+- [x] **M25 — Presentation.** Confirm right-aligned monetary headings and values, alternating
+      row colors, visible selection, readable currency, and negative-balance coloring. For row 4,
+      verify each Bank posting appears as a separate row with its own movement, running balance,
+      and C marker; the markers must match the individual statuses shown in entry details and
+      their tooltips/accessibility names. Do not expect an aggregate Mixed summary. Hover
+      Payment/Deposit to check their credit/debit explanations.
+- [x] **M26 — Reload stability.** Select an account and entry, press F5, and use Reload.
       Expect the same valid account/entry selection and exact balances. Restart and compare the
       order of today's entries; equal-date ordering must remain stable.
 

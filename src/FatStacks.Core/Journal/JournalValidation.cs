@@ -4,7 +4,11 @@ namespace FatStacks.Core.Journal;
 public static class JournalValidation
 {
     public const decimal MaximumAmount = 99999999.99m;
-    public static IReadOnlyList<JournalError> Validate(JournalRequest request, string currency, IReadOnlyList<AccountRecord> accounts, IReadOnlyList<JournalLine>? originalLines = null)
+    public static IReadOnlyList<JournalError> Validate(JournalRequest request, string currency, IReadOnlyList<AccountRecord> accounts, IReadOnlyList<JournalLine>? originalLines = null) =>
+        ValidateFields(request, currency, accounts, originalLines, ordinary: true);
+
+    internal static IReadOnlyList<JournalError> ValidateFields(JournalRequest request, string currency,
+        IReadOnlyList<AccountRecord> accounts, IReadOnlyList<JournalLine>? originalLines, bool ordinary)
     {
         var errors = new List<JournalError>();
         void Error(string field, string message, int? order = null) => errors.Add(new(field, message, order));
@@ -16,7 +20,7 @@ public static class JournalValidation
             Error("Payee", "Use at most 200 characters.");
         if (request.Description is null || request.Description.Length > 1000)
             Error("Description", "Use at most 1000 characters.");
-        if (request.EntryKind != 0)
+        if (ordinary && request.EntryKind != 0)
             Error("EntryKind", "Only ordinary monetary entries are available.");
         if (request.EntryId is <= 0 || request.EntryId is not null && request.Version?.Length != 8 || request.EntryId is null && (request.Version is not null || request.OriginalLines.Count != 0))
             Error("Version", "Reload the complete entry before saving.");
@@ -59,7 +63,7 @@ public static class JournalValidation
                 errors.Add(new JournalAccountDateError(account, retainedReference ? $"This account closed on {close:yyyy-MM-dd}. Its historical reference must stay before this date." : "This account is closed. New references are not allowed.", line.Order));
             if (line.Status > 2)
                 Error("Status", "Choose Uncleared, Reconciling, or Cleared.", line.Order);
-            if (line.SecurityId is not null || line.Quantity is not null)
+            if (ordinary && (line.SecurityId is not null || line.Quantity is not null))
                 Error("Security", "Security entries are not available in this editor.", line.Order);
             try
             {

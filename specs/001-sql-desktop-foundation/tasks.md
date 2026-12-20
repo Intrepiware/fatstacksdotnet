@@ -1,5 +1,9 @@
 # Tasks: SQL Desktop Foundation
 
+**Release status** — The owner [approved Phase 1 version 1.0.0](validation/acceptance.md)
+with documented limitations and deferrals. T155 and T158 provide the final acceptance
+and package evidence. T153 remains partial under the agreed scope.
+
 **Input:** [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md),
 [data-model.md](data-model.md), [application services](contracts/application-services.md),
 [desktop UI](contracts/desktop-ui.md), and [quickstart.md](quickstart.md).
@@ -155,7 +159,7 @@ schema changes, or fallback connection. The connection dialog remains available 
 
 - [x] T017 [P] [US1] Write real SQL connection/setup tests in `tests/FatStacks.SqlTests/Connections/ConnectionTests.cs`: empty/repeated/unrelated/interrupted setup, separate maintenance privileges, stored-version equality, missing/unreadable/mismatched version, distinct Book IDs, and explicit reassociation (FR-005/028/032).
 
-- [ ] T018 [P] [US1] Write session tests in `tests/FatStacks.Tests/Connections/SessionTests.cs` and transport cases in `tests/FatStacks.SqlTests/Connections/TransportTests.cs`. Cover delayed reads, write-target capture, switch cancellation/failure, startup cancellation, valid/no TLS, self-signed/expired certificates, and authentication failure (FR-003/004/030).
+- [ ] T018 [P] [US1] Write session tests in `tests/FatStacks.Tests/Connections/SessionTests.cs` and transport cases in `tests/FatStacks.SqlTests/Connections/TransportTests.cs`. Cover delayed reads, write-target capture, switch cancellation/failure, and startup cancellation (FR-003/004). The transport verification portion is superseded by T146, with its accepted plaintext-endpoint limitation documented in `validation/us1.md` (FR-030).
 
 ### Implementation
 
@@ -294,23 +298,24 @@ Reject over-transfers and edits/deletes that invalidate a later holding.
 
 ### Tests
 
-- [ ] T054 [P] [US5] Write currency/quantity boundary tests in `tests/FatStacks.Tests/Securities/SecurityValidationTests.cs` and `tests/FatStacks.SqlTests/Securities/HoldingTests.cs`. Cover USD/EUR/JPY precision, cross-book mismatch, permanent currency lock after deletion, 0–8 quantity scale, fractional units, carrying amounts, over-transfer, backdating, and opening edits/deletes that invalidate later activity (FR-020/024–026).
+- [X] T054 [P] [US5] Write currency/quantity boundary tests in `tests/FatStacks.Tests/Securities/SecurityValidationTests.cs` and `tests/FatStacks.SqlTests/Securities/HoldingTests.cs`. Cover USD/EUR/JPY precision, cross-book mismatch, permanent currency lock after deletion, 0–8 quantity scale, fractional units, carrying amounts, over-transfer, backdating, and opening edits/deletes that invalidate later activity (FR-020/024–026).
 
-- [ ] T055 [P] [US5] Write metadata/currency-change SQL tests in `tests/FatStacks.SqlTests/Securities/SecuritySetupTests.cs`. Cover unique symbols, required names, precision fixed after use, and currency-change versus first-journal-save atomicity using ordinary EF setup operations (FR-020/025).
+- [X] T055 [P] [US5] Write metadata/currency-change SQL tests in `tests/FatStacks.SqlTests/Securities/SecuritySetupTests.cs`. Cover unique symbols, required names, precision fixed after use, and currency-change versus first-journal-save atomicity using ordinary EF setup operations (FR-020/025).
 
 ### Implementation
 
-- [ ] T056 [US5] Implement EF definitions and quantity validation in `src/FatStacks.Infrastructure/Securities/SecurityService.cs` and `src/FatStacks.Core/Securities/SecurityValidation.cs`. Preserve “nvarchar(32), required; UNIQUE(BookId, Symbol)”, “nvarchar(200), required”, “tinyint, CHECK 0 through 8”, and the “9,999,999,999.99999999” maximum magnitude. Keep declared precision fixed after use; retain identity on rename (FR-025).
+- [X] T056 [US5] Implement EF definitions and quantity validation in `src/FatStacks.Infrastructure/Securities/SecurityService.cs` and `src/FatStacks.Core/Securities/SecurityValidation.cs`. Preserve “nvarchar(32), required; UNIQUE(BookId, Symbol)”, “nvarchar(200), required”, “tinyint, CHECK 0 through 8”, and the “9,999,999,999.99999999” maximum magnitude. Keep declared precision fixed after use; retain identity on rename (FR-025).
 
-- [ ] T057 [US5] Implement EF book settings in `src/FatStacks.Infrastructure/Books/BookSettingsService.cs`. Check CurrencyLocked and update currency in one serializable transaction; reject unsupported catalogs and post-first-entry currency changes even when all entries were deleted. Expose name/time-zone changes without journal version machinery (FR-019/020).
+- [X] T057 [US5] Implement EF book settings in `src/FatStacks.Infrastructure/Books/BookSettingsService.cs`. Check CurrencyLocked and update currency in one serializable transaction; reject unsupported catalogs and post-first-entry currency changes even when all entries were deleted. Expose name/time-zone changes without journal version machinery (FR-019/020).
 
-- [ ] T058 [US5] Extend `database/sprocs/SaveJournalEntry.sql` and `database/sprocs/DeleteJournalEntry.sql` for opening and same-security transfer EntryKinds. Validate two-line shapes, Investment/Brokerage holding accounts, Equity opening offset, balanced carrying money, equal/opposite transfer units, and affected old/new holding histories in AccountingDate/JournalEntryId order. Include later entries on edits/deletes. Reject negative positions and stranded zero-unit/nonzero-value positions under the data model rules (FR-025).
+- [X] T058 [US5] Extend `database/sprocs/SaveJournalEntry.sql` and `database/sprocs/DeleteJournalEntry.sql` for opening and same-security transfer EntryKinds. Validate two-line shapes, Investment/Brokerage holding accounts, Equity opening offset, balanced carrying money, equal/opposite transfer units, and affected old/new holding histories in AccountingDate/JournalEntryId order. Include later entries on edits/deletes. Reject negative positions and stranded zero-unit/nonzero-value positions under the data model rules (FR-025).
 
-- [ ] T059 [US5] Implement derived holdings in `src/FatStacks.Infrastructure/Securities/HoldingQuery.cs` and typed opening/transfer workflows in `src/FatStacks.Core/Securities/HoldingService.cs`. Sum by AccountId/SecurityId without a holding table or balance override; return decimal(28,8) units and decimal(28,2) carrying amounts. Route journal procedure execution through `src/FatStacks.Infrastructure/Persistence/StoredProcedureRepository.cs` (FR-024/025).
+- [X] T059 [US5] Implement derived holdings in `src/FatStacks.Infrastructure/Securities/HoldingQuery.cs` and typed opening/transfer workflows in `src/FatStacks.Core/Securities/HoldingService.cs`. Sum by AccountId/SecurityId without a holding table or balance override; return decimal(28,8) units and decimal(28,2) carrying amounts. Route journal procedure execution through `src/FatStacks.Infrastructure/Persistence/StoredProcedureRepository.cs` (FR-024/025).
 
-- [ ] T060 [US5] Build `src/FatStacks.Desktop/Views/SecuritySetupWindow.xaml`, `src/FatStacks.Desktop/Views/HoldingEntryWindow.xaml`, `src/FatStacks.Desktop/Views/BookSettingsWindow.xaml`, and their view models under `src/FatStacks.Desktop/ViewModels/`. Display quantity at declared precision, carrying amounts in book currency, and only supported opening/transfer actions. Expose no trades, prices, lots, gains, shorts, or conversion (FR-020/025/026).
+- [X] T060 [US5] Build `src/FatStacks.Desktop/Views/SecuritySetupWindow.xaml`, `src/FatStacks.Desktop/Views/HoldingEntryWindow.xaml`, `src/FatStacks.Desktop/Views/BookSettingsWindow.xaml`, and their view models under `src/FatStacks.Desktop/ViewModels/`. Display quantity at declared precision, carrying amounts in book currency, and only supported opening/transfer actions. Expose no trades, prices, lots, gains, shorts, or conversion (FR-020/025/026).
 
-- [ ] T061 [US5] Automate definition/opening/transfer and currency rejection in `tests/FatStacks.WindowsChecks/SecurityJourneyTests.cs`. Rerun monetary/reconciliation regressions after procedure changes. Record exact unit/value conservation and holding-history rejection results in `specs/001-sql-desktop-foundation/validation/us5.md` (SC-003/007).
+- [X] T061 [US5] Automate definition/opening/transfer and currency rejection in `tests/FatStacks.WindowsChecks/SecurityJourneyTests.cs`. Rerun monetary/reconciliation regressions after procedure changes. Record exact unit/value conservation and holding-history rejection results in `specs/001-sql-desktop-foundation/validation/us5.md` (SC-003/007).
+  - The owner confirmed the corrected journey passed on Windows. The full local run recorded 291 passed, 0 failed, and 13 skipped. See [US5 validation](validation/us5.md).
 
 **Checkpoint:** All five stories work. Quantities and money retain their separate meaning and precision.
 
@@ -319,19 +324,21 @@ Reject over-transfers and edits/deletes that invalidate a later holding.
 **Purpose:** Verify the confirmed scope on SQL Server and Windows, then document delivery.
 These tasks introduce no new safety subsystem.
 
-- [ ] T062 Add diagnostic sentinel tests in `tests/FatStacks.SqlTests/Diagnostics/RedactionTests.cs` and `tests/FatStacks.WindowsChecks/DiagnosticsTests.cs`. Exercise application/SQL/global exception paths and verify passwords, account numbers, financial text, tokens, connection secrets, and SQL parameter values never appear in output. Correct the affected logging paths without adding encrypted logging (FR-029/031).
+- [X] T062 Add diagnostic sentinel tests in `tests/FatStacks.SqlTests/Diagnostics/RedactionTests.cs` and `tests/FatStacks.WindowsChecks/DiagnosticsTests.cs`. Exercise application/SQL/global exception paths and verify passwords, account numbers, financial text, tokens, connection secrets, and SQL parameter values never appear in output. Correct the affected logging paths without adding encrypted logging (FR-029/031).
 
-- [ ] T063 [P] Verify SQL-definition `text -merge` behavior in `tests/FatStacks.Tests/Deployment/DefinitionMergeTests.cs` using temporary Git fixtures. Confirm readable diffs and conflicts for non-overlapping edits to one procedure/view. Verify repeatable procedure/view definitions match deployed objects and applied one-time table migrations stay immutable (FR-033).
+- [X] T063 [P] Verify SQL-definition `text -merge` behavior in `tests/FatStacks.Tests/Deployment/DefinitionMergeTests.cs` using temporary Git fixtures. Confirm readable diffs and conflicts for non-overlapping edits to one procedure/view. Verify repeatable procedure/view definitions match deployed objects and applied one-time table migrations stay immutable (FR-033).
 
 - [ ] T064 [P] Run the complete P01–P22 matrix and keyboard/high-DPI/focus/accessibility checks on Windows. Store comparisons and per-row results in `specs/001-sql-desktop-foundation/validation/ui-parity.md`. Record reasons and repeatable manual steps for automation gaps; document justified departures and any baseline defects (FR-009/027; SC-002).
 
-- [ ] T065 [P] Create the synthetic 100-account/10,000-entry fixture in `tests/FatStacks.SqlTests/Fixtures/RepresentativeBook.cs` and measure selection/search/refresh for 20 runs each on the agreed Windows machine. Record hardware, SQL placement, cache conditions, and each result in `specs/001-sql-desktop-foundation/validation/performance.md`. Require 19/20 within two seconds per operation; retain all required history and behavior (SC-008).
+- [X] T065 [P] Create the synthetic 100-account/10,000-entry fixture in `tests/FatStacks.SqlTests/Fixtures/RepresentativeBook.cs` and measure selection/search/refresh for 20 runs each on the agreed Windows machine. Record hardware, SQL placement, cache conditions, and each result in `specs/001-sql-desktop-foundation/validation/performance.md`. Require 19/20 within two seconds per operation; retain all required history and behavior (SC-008).
 
-- [ ] T066 Run restore, build, analyzers, service tests, SQL tests, and Windows journeys from `specs/001-sql-desktop-foundation/quickstart.md`. Record executed/passed/failed/unverified checks and FR-001–FR-033/SC-001–SC-008 evidence in `specs/001-sql-desktop-foundation/validation/acceptance.md`. Update the source-review disposition and record the constitution self-review (FR-027; Principle III).
+- [X] T066 Run restore, build, analyzers, service tests, SQL tests, and Windows journeys from `specs/001-sql-desktop-foundation/quickstart.md`. Record executed/passed/failed/unverified checks and FR-001–FR-033/SC-001–SC-008 evidence in `specs/001-sql-desktop-foundation/validation/acceptance.md`. Update the source-review disposition and record the constitution self-review (FR-027; Principle III).
 
-- [ ] T067 Publish the framework-dependent Windows x64 build with assets, licenses, and grate package using `scripts/Publish-Windows.ps1`. Document desktop-runtime installation, settings location, closed-app file replacement, explicit schema upgrades/version increments, and migration-specific recovery effects in `docs/releases/phase-1.md`. Do not add server provisioning, backup management, or automatic schema recovery (FR-031/032).
+- [X] T067 Publish the framework-dependent Windows x64 build with assets, licenses, and grate package using `scripts/Publish-Windows.ps1`. Document desktop-runtime installation, settings location, closed-app file replacement, explicit schema upgrades/version increments, and migration-specific recovery effects in `docs/releases/phase-1.md`. Do not add server provisioning, backup management, or automatic schema recovery (FR-031/032).
 
-- [ ] T068 Replace planned commands with verified setup/run guidance in `README.md` and `specs/001-sql-desktop-foundation/quickstart.md`. Record release version, dependency/security review results, remaining validation limits, and final acceptance in `specs/001-sql-desktop-foundation/validation/acceptance.md` and `specs/001-sql-desktop-foundation/decisions-ledger.md`.
+- [X] T068 Replace planned commands with verified setup/run guidance in `README.md` and `specs/001-sql-desktop-foundation/quickstart.md`. Record release version, dependency/security review results, remaining validation limits, and final acceptance in `specs/001-sql-desktop-foundation/validation/acceptance.md` and `specs/001-sql-desktop-foundation/decisions-ledger.md`.
+
+Phase 8 evidence is in [acceptance.md](validation/acceptance.md). T064, T066 and T068 retain Windows and acceptance gaps. T067 covers publication and guidance. Interactive package verification remains open under T119.
 
 ## Dependencies and Execution Order
 
@@ -435,21 +442,21 @@ Add no new safety subsystem.
 
 - [ ] T076 HIGH — F08: Complete the US1 behavioral checks omitted from T016/018 and execute T027 on Windows. Cover stable IDs after connection edits, active-profile removal rejection, Test preserving the startup preference, save/discard/cancel outcomes, identity pin retention after reload, and startup cancellation. Run `ConnectionJourneyTests` and `WindowBehaviorTests`, including main-window close with an active book and during startup. Record actual SQL, Windows, DPAPI, keyboard/focus, and close-regression results separately in `specs/001-sql-desktop-foundation/validation/us1.md`. Leave unavailable checks unverified per FR-001–006/032, US1/AC1–13, and SC-001/006 (partial).
 
-- [ ] T077 HIGH — F09: Strengthen and execute `tests/FatStacks.SqlTests/Connections/TransportTests.cs` for T018/022. Supply dedicated trusted-TLS, plaintext, self-signed, and expired-certificate fixtures. Verify actual encryption, automatic fallback with certificate checking initially enabled, condition-specific warnings, and preserved authentication/protocol failures. The current matrix accepts any warning and permits fixtures that bypass certificate validation in advance. Record each scenario separately in `validation/us1.md`; missing fixtures remain unverified per FR-030 and plan: TLS warnings and redacted diagnostics (partial).
+- [X] T077 HIGH — F09: Superseded by T146 for the available live endpoint matrix and synthetic plaintext-fallback policy coverage. Trusted TLS, self-signed, and expired-certificate live cases passed; no live endpoint explicitly reporting encryption unsupported was available. See the accepted limitation in `validation/us1.md` per FR-030 and plan: TLS warnings and redacted diagnostics.
 
-- [ ] T078 HIGH — F10: Complete the absent book settings, security definitions, derived holdings, opening/transfer workflows, and Desktop screens from T054–061. Implement the planned `Books/`, `Securities/`, and holding-query components. Extend the shared journal procedures and repository bindings, without a separate holding table. Verify declared quantity precision, currency lock after deletion, unit/value conservation, over-transfer rejection, and affected later history on edits/deletes. Run monetary and reconciliation regressions per FR-020/024–026, US5/AC1–6, and plan: currency-change EF transaction and security-history checks (missing).
+- [X] T078 HIGH — F10: Complete the absent book settings, security definitions, derived holdings, opening/transfer workflows, and Desktop screens from T054–061. Implement the planned `Books/`, `Securities/`, and holding-query components. Extend the shared journal procedures and repository bindings, without a separate holding table. Verify declared quantity precision, currency lock after deletion, unit/value conservation, over-transfer rejection, and affected later history on edits/deletes. Run monetary and reconciliation regressions per FR-020/024–026, US5/AC1–6, and plan: currency-change EF transaction and security-history checks (missing).
 
 - [ ] T079 HIGH — F11: Implement the diagnostic sentinel checks from T062 in `tests/FatStacks.SqlTests/Diagnostics/RedactionTests.cs` and `tests/FatStacks.WindowsChecks/DiagnosticsTests.cs`. Exercise application, SQL, and global exception paths. Verify sensitive financial text, passwords, account numbers, tokens, secret-bearing connections, and parameter values are absent from output. Correct only observed logging failures; add no encrypted logging subsystem per FR-029/031 and T062 (missing).
 
 - [ ] T080 HIGH — F12: Execute the P01–P22 parity and accessibility checks from T064 after the required screens exist. Record behavioral results, visual comparisons, keyboard/typing guards, focus, high-DPI layout, and virtualization in `specs/001-sql-desktop-foundation/validation/ui-parity.md`. The current placeholder shell is not evidence of register/editor parity. Document any accepted departures and repeatable manual checks per FR-009/027, SC-002, and T064 (missing).
 
-- [ ] T081 HIGH — F13: Complete the feature-wide acceptance report from T066/068 after the dependent work passes. Create `specs/001-sql-desktop-foundation/validation/acceptance.md` with FR-001–FR-033 and SC-001–SC-008 evidence. Execute the documented build, service, SQL, and Windows checks; retain skipped/unavailable results as unverified. Record exact financial references, rollback/conflict results, source-review disposition, and the constitution self-review. The existing US1 report alone does not establish full-feature acceptance per T066/068 and plan: delivery and verification order (missing).
+- [X] T081 HIGH — F13: Complete the feature-wide acceptance report from T066/068 after the dependent work passes. Create `specs/001-sql-desktop-foundation/validation/acceptance.md` with FR-001–FR-033 and SC-001–SC-008 evidence. Execute the documented build, service, SQL, and Windows checks; retain skipped/unavailable results as unverified. Record exact financial references, rollback/conflict results, source-review disposition, and the constitution self-review. The existing US1 report alone does not establish full-feature acceptance per T066/068 and plan: delivery and verification order (missing).
 
 - [ ] T082 MEDIUM — F14: Implement the missing definition-merge checks from T063 in `tests/FatStacks.Tests/Deployment/DefinitionMergeTests.cs`. Use temporary test repositories to verify readable text diffs and deliberate conflicts for non-overlapping edits to one procedure/view. Verify current procedure/view definitions agree with deployed objects and applied one-time table migrations remain immutable. Preserve the existing `text -merge` attributes per FR-033 and T063 (missing).
 
 - [ ] T083 MEDIUM — F15: Create the representative 100-account/10,000-entry fixture and execute the measurements from T065. Record 20 runs each for selection, search, and refresh, with hardware, SQL placement, and cache conditions in `specs/001-sql-desktop-foundation/validation/performance.md`. Check the 19-of-20 two-second target without dropping required history or behavior per SC-008, plan: performance/scale, and T065 (missing).
 
-- [ ] T084 MEDIUM — F16: Complete the absent Windows publish script and release guidance from T067/068 in `scripts/Publish-Windows.ps1` and `docs/releases/phase-1.md`. Package the framework-dependent Windows x64 application, assets, licenses, and grate files. Verify the package on Windows and document its version, desktop runtime, settings location, closed-app updates, explicit schema compatibility/maintenance, and migration-specific recovery limits. Update verified README/quickstart guidance per plan: migration, installation, and recovery, FR-031/032, and T067/068 (missing).
+- [X] T084 MEDIUM — F16: Complete the absent Windows publish script and release guidance from T067/068 in `scripts/Publish-Windows.ps1` and `docs/releases/phase-1.md`. Package the framework-dependent Windows x64 application, assets, licenses, and grate files. Verify the package on Windows and document its version, desktop runtime, settings location, closed-app updates, explicit schema compatibility/maintenance, and migration-specific recovery limits. Update verified README/quickstart guidance per plan: migration, installation, and recovery, FR-031/032, and T067/068 (missing).
 
 - [x] T085 MEDIUM — F17: Refresh the shell's displayed friendly name after the active profile is renamed. `MainWindow.Render` currently reads the immutable name captured when the session opened, while profile Save only updates configuration. Preserve the active connection, profile ID, and logical book identity; update only the displayed profile metadata. Add a Windows/view-model check that renames an active profile, closes Connections, and verifies the new name without reconnecting per FR-001/003, US1/AC6/10/11, and T025 (partial).
 
@@ -552,8 +559,8 @@ Earlier task checkboxes do not establish that the current requirements are satis
 
 **Order:** T109 establishes the row layout used by T110–T112. Complete those editor changes
 before T116 verifies them. T130 completes the applicable reconciliation implementation
-previously tracked by T108; security-quantity reset verification remains dependent on T113 and
-T134. Complete T114–T119 as their required implementations become available. Finish the
+previously tracked by T108. T134's Windows security-quantity reset verification is recorded in
+`validation/us4.md`. Complete T115–T119 as their required implementations become available. Finish the
 acceptance report in T117 after the relevant verification and package checks.
 
 **US3 execution status:** T109–T112 are implemented. The owner closed the US3 manual
@@ -613,7 +620,7 @@ portion of T116. The manual guide identifies checks without individual results.
   - Preserve the existing SQL reset rules and unchanged line statuses. Add no status-editing control to the editor's C column.
   - Add regressions for account changes, amount changes, multiple affected lines, and restoration of original values. Verify the rendered cues under T116.
 
-- [ ] T113 [US5] HIGH — F37. Complete the remaining book settings and security workflows per FR-019/020/024–026, US5/AC1–AC6, and T054–T061/T078 (missing).
+- [X] T113 [US5] HIGH — F37. Complete the remaining book settings and security workflows per FR-019/020/024–026, US5/AC1–AC6, and T054–T061/T078 (missing).
   - Implement the planned services in `src/FatStacks.Infrastructure/Books/`, `src/FatStacks.Infrastructure/Securities/`, and `src/FatStacks.Core/Securities/`.
   - Complete the Desktop settings, security-definition, and holding-entry views specified in T060.
   - Preserve supported currencies and the permanent currency lock after the first entry, including after all entries are deleted.
@@ -626,7 +633,7 @@ portion of T116. The manual guide identifies checks without individual results.
   - Complete the reference, SQL, and Windows tests from T054–T061. Rerun monetary and reconciliation regressions after procedure changes.
   - Keep trades, pricing, lots, gains, short positions, and conversion outside the interface. Do not label carrying amounts as market values.
 
-- [ ] T114 HIGH — F38. Complete the dedicated transport verification per FR-030, plan: TLS warnings, and T018/T077 (partial).
+- [X] T114 HIGH — F38. Superseded by T146: the available dedicated transport verification and the plaintext endpoint limitation are recorded in `validation/us1.md` per FR-030 and plan: TLS warnings.
   - Run the existing matrix in `tests/FatStacks.SqlTests/Connections/TransportTests.cs` against trusted-TLS, plaintext, self-signed, and expired-certificate fixtures.
   - Retain the implemented fixture checks and encryption assertions. Do not recreate the earlier, weaker matrix.
   - Verify automatic fallback from certificate checking, visible non-blocking warnings, and preserved authentication or protocol failures.
@@ -659,7 +666,7 @@ portion of T116. The manual guide identifies checks without individual results.
   - Provide repeatable manual steps and reasons where automation is impractical. Keep unavailable checks unverified.
   - Complete the remaining feature-wide parity rows after the US4 and US5 interfaces exist. Update overlapping completion claims only when the evidence supports them.
 
-- [ ] T117 HIGH — F41. Complete the feature acceptance report per FR-001–FR-033, SC-001–SC-008, plan: delivery and verification order, and T066/T068/T081 (missing).
+- [X] T117 HIGH — F41. Complete the feature acceptance report per FR-001–FR-033, SC-001–SC-008, plan: delivery and verification order, and T066/T068/T081 (missing).
   - Create `specs/001-sql-desktop-foundation/validation/acceptance.md` after the dependent implementation and verification tasks.
   - Map every functional requirement, success criterion, and story acceptance criterion to its result or an explicit unverified status.
   - Record exact financial references, rollback and conflict results, source-review disposition, and the constitution self-review.
@@ -675,7 +682,7 @@ portion of T116. The manual guide identifies checks without individual results.
   - Verify that applied one-time table migrations remain immutable. Do not add separate table-definition copies.
   - Record the executed checks and any unresolved failures.
 
-- [ ] T119 MEDIUM — F43. Complete Windows packaging and release guidance per FR-031/032, plan: migration, installation, and recovery, and T067/T068/T084 (missing).
+- [X] T119 MEDIUM — F43. Complete Windows packaging and release guidance per FR-031/032, plan: migration, installation, and recovery, and T067/T068/T084 (missing).
   - Create `scripts/Publish-Windows.ps1` and `docs/releases/phase-1.md`.
   - Package the framework-dependent Windows x64 application with required assets, licenses, and grate files.
   - Verify the package on Windows. Record the application version and required .NET desktop runtime.
@@ -713,7 +720,7 @@ Use T129–T133 for the first US4 implementation. They carry forward the applica
 - [X] T131 [US4] CRITICAL — F55. Bind the upper register C control to the selected posting and its versioned update. Click or focused Space cycles states. R and C toggle their respective states and U sets Uncleared on the selected row. Up/Down selects adjacent postings, refreshes lower details, and keeps the selection visible. Preserve text-input shortcuts. Show the neutral white blank, amber R, and green checkmark with accessible names and tooltips. On stale or unconfirmed updates retain the prior displayed state and show an actionable red notice. A status-only change produces no financial reset notice per FR-017/021/022 and US4/AC1–AC4 (missing).
 - [X] T132 [US4] HIGH — F56. Replace the lower details grid’s full-word Status column in MainWindow.xaml with a compact read-only C column between Account and Debit. Use the same three markers, colors, full accessible names, and tooltips as the upper control. Refresh all posting details after a confirmed change per FR-009/022 and US4/AC3 (partial).
 - [X] T133 [US4] HIGH — F57. Update the T048/T049/T053 verification cases for individual register lines. Exercise all six distinct ordered state pairs on a two-account transfer through refresh and restart. Cover repeated lines in one account with separate balances and stable selection, keyboard and mouse actions, lower-detail accessibility, status-only edits, stale line/header versions, concurrent journal edits, and rollback. Run the SQL and Windows journeys and record outcomes in validation/us4.md per SC-005, FR-017/021–023, and US4/AC1–AC5 (missing).
-- [ ] T134 [US4] HIGH — F58. **Blocked on implementation dependency T113; not yet testable through the app.** Once T113 provides holding-entry amendments, verify that changing a saved security quantity resets only the affected line to Uncleared, preserves unaffected statuses, and persists after reload. Retain the existing monetary-reset and new-line draft behavior per FR-023, US4/AC5, and T058/T113 (partial).
+- [x] T134 [US4] HIGH — F58. Verify that editing a saved security quantity resets only the affected line to Uncleared, preserves unaffected statuses, and persists after reload using the holding editor. SQL and interactive Windows results are recorded in `validation/us5.md` and `validation/us4.md` per FR-023, US4/AC5, and T058/T113.
 
 ## Phase 20: Convergence
 
@@ -729,3 +736,53 @@ Use T129–T133 for the first US4 implementation. They carry forward the applica
 ## Phase 22: Convergence
 
 - [X] T140 [US1] HIGH — F64. Extend the pre-migration check in `DatabaseSetup.cs` to reject a database containing only a user-created schema or only a database-scoped DDL trigger. SQL Server records these in `sys.schemas` and `sys.triggers`, outside the existing object/type checks. Distinguish built-in schemas and system triggers from user-created ones. Add both cases to the real SQL connection tests and verify rejection before migration, preservation of the original schema or trigger, and absence of book and grate objects. Retain fresh-database initialization and compatible-book reopening per FR-005, US1/AC9, and the plan’s explicit initialization decision (partial).
+
+
+## Phase 23: Convergence
+
+Scope covers US1–US5 and their shared behavioral verification. The Windows US5 journey and the quantity-only amendment in T134 have recorded passing results. Carry existing results forward when completing the evidence tasks below.
+
+- [X] T141 [US5] CRITICAL — F65. Change the seven constructor-injected settings, securities, and holdings services/view models registered in BookScopeModule to the project's required property injection. Preserve book-scoped resolution and operation-owned contexts. Extend the composition test to resolve and exercise the dependencies across a book switch per Constitution technology constraints and plan, Lifetimes and Dependency Injection (contradicts).
+- [X] T142 [US5] CRITICAL — F66. Thread dialog and session cancellation through settings, definition, account and holding reads in BookSettingsWindow, SecuritySetupWindow and HoldingEntryWindow. Cancel outstanding reads on close and prevent late success or error from updating a closed dialog. Exercise closing during a delayed load and opening another book. Preserve the pending-write close guard per Constitution V, FR-003/004 and the plan's view-owned cancellation sources (partial).
+- [X] T143 [US1] HIGH — F67. Wire the actual desktop draft decision into switch and disconnect. ConnectionViewModel and MainWindow currently supply unconditional Discard callbacks and the modal editors provide no switch-with-draft path. Exercise Save, Discard, Cancel and a failed Save through the desktop. Verify Cancel or failed Save preserves the draft and original book, and a confirmed Save completes in the original book before switching per FR-004 and US1/AC8. Windows journey evidence is in `validation/us5.md`.
+- [X] T144 [US5] HIGH — F68. Reuse the journal accounting-date behavior in HoldingEntryWindow. Support previous/next day and book-local today, retain invalid text until corrected, and prevent an invalid displayed date from submitting an earlier SelectedDate. Cover blank, invalid, and boundary dates on opening and amendment per FR-019 and US3/AC14. Windows journey evidence is in `validation/us5.md`.
+- [X] T145 [US4] [US5] HIGH — F69. Add the pre-save reconciliation warning to holding amendments when an account or carrying-amount edit would clear a saved Cleared or Reconciling posting. Identify each affected posting, clear its warning when its original values are restored, and verify the post-save register confirmation matches the committed reset IDs. Exercise a carrying-amount edit and an account-only edit through the holding editor. Preserve T134's verified quantity-only behavior per FR-023 and US4/AC5. SQL and Windows evidence is in `validation/us5.md`.
+- [X] T146 [US1] HIGH — F70. Complete the available dedicated SQL transport matrix for trusted TLS, self-signed certificates and expired certificates; record actual encryption, visible warnings and preserved login failures in validation/us1.md. The plaintext live endpoint was unavailable and its three cases remain explicitly unverified; deterministic policy tests cover the encryption-unsupported fallback. Close with this documented endpoint limitation per FR-030 and T018/T077/T114.
+- [X] T147 HIGH — F71. Complete the remaining T115 synthetic sentinel cases across connection, SQL-command and application/global exception paths. Assert sensitive values stay out of captured output while the operation or failure category remains diagnosable. Retain the existing journal checks and record executed cases per FR-029/031 and T062/T079/T115 (partial).
+- [ ] T148 [US2] HIGH — F72. Complete the story parity evidence in validation/ui-parity.md. Map each outstanding Retain/Adapt row to its specific existing automated or manual result, including the Windows register, reconciliation and holding journeys. Reconcile the populated-register cases M21–M26 against current evidence, then run uncovered behavioral, visual and accessibility checks. Preserve the owner's US3 closeout and identify any individual checks closed without observation per FR-009, SC-002 and T064/T080/T094/T097/T116 (partial).
+- [X] T149 [US2] MEDIUM — F73. Correct MainWindowViewModel.ReadRegisterAsync so a tab containing no selectable account in a populated book explains the empty tab or offers navigation to another tab. Reserve the create-first-account prompt for a genuinely empty book. Test an investment-only book on the Banks tab and verify its investment register is reachable per FR-007/009 and US2/AC3 (partial).
+
+
+Phase 23 verification status
+
+- T141, T142 and T149 passed portable composition, cancellation and register regressions. T142 also has a compiled Windows close-during-load case.
+- T143–T145 are implemented and their focused Windows journeys passed. Desktop and SQL regressions cover draft decisions, date behavior, warning reversion, and committed reset IDs. See `validation/us5.md`.
+- T146 passed all available live endpoint cases and deterministic fallback tests. Live plaintext negotiation remains unverified because no endpoint explicitly reporting encryption unsupported was available. This is a documented test limitation, not a pending manual check. [Transport results](validation/us1.md)
+- T147 passed the SQL-command and connection failure sentinel checks, the application failure reporter check, and the existing journal diagnostic regressions.
+- T148 maps the baseline rows to SQL, Windows and manual evidence. The populated-register visual observations remain open. [Parity results](validation/ui-parity.md)
+
+## Phase 24: Convergence
+
+Use isolated synthetic books for Windows and SQL checks. Carry forward the owner's Run 4 benchmark and the recorded T146 transport limitation. The 128-pass Windows run preceded the detail-row height change.
+
+- [X] T150 CRITICAL — F74. Complete Autofac property injection in `App.xaml.cs` and `BookScopeModule.cs`. Supply the connection and profile services to `BookSessionCoordinator` and the secret protector to `ProfileStore` through required properties. Inject the existing connection service into `DatabaseSetup` and the book-scoped account service into `RegisterService` in place of manually constructing services. Verify startup, repeated initialization, profile persistence and detail reads across a book switch, preserving operation-owned contexts and application and book lifetimes per Constitution technology constraints, plan: Lifetimes and Dependency Injection, and T024/T141 (contradicts).
+
+- [X] T151 [US2] CRITICAL — F75. Allow Close and Ctrl+W during the initial account list read in `AccountSetupWindow.xaml.cs`. Separate the pending-write guard from read activity. Link dialog cancellation with session cancellation in `AccountSetupViewModel.LoadAsync`, pass it through the list read and suppress late UI updates after closure. Test closing during a delayed read, switching books and closing during a pending save per Constitution V, FR-003/004/009, plan: view-owned cancellation and T034/T142 (contradicts).
+
+- [X] T152 [US2] HIGH — F76. Run the current `WindowBehaviorTests.EntryDetailRowFitsTheAccountButton` on interactive Windows at both 1.0 and 1.5. The recorded run failed during row lookup before either measurement. Verify the revised host realizes the account cell and checks the production padding and text height. Repair any remaining fixture failure and rerun the register navigation, scrolling and reconciliation journeys. Record results in `validation/acceptance.md` and retain the successful synthetic P09 click, Enter and legibility observations in `validation/ui-parity.md` per FR-009/012, US2/AC8, SC-002 and T036/T148 (partial).
+
+- [ ] T153 **Partial — remaining comparisons deferred by the owner in [manual scope](validation/manual-tests-essential.md).** HIGH — F77. Complete outstanding Retain/Adapt comparisons in `validation/ui-parity.md` after the detail checks. Map the December synthetic captures and prior journey results to P01–P22. Check remaining long paths, split navigation, focus, spoken names and high-DPI behavior, including Payee, Description and posting statuses. Identify source defects such as minimum-width header truncation and record each accepted departure, reason and verification consequence. Respect the owner's US3 closeout and identify unobserved cases per FR-009, SC-002 and T064/T080/T116/T148 (partial).
+
+- [X] T154 HIGH — F78. Record the owner's guided first-book workflow in `validation/acceptance.md`. Starting with a prepared empty synthetic database, follow README and quickstart through profile creation, initialization, runtime opening, account creation and first balanced entry. Verify persisted lines and balances after reopening. Correct any guide or workflow failure and repeat the affected steps per SC-006 and T066/T117 (partial).
+
+- [X] T155 HIGH — F79. Finalize `validation/acceptance.md` and `decisions-ledger.md` after the dependent checks, including T156–T158. Map every US1–US5 acceptance scenario to its result or explicit verification gap alongside FR-001–033 and SC-001–008. Reconcile the opening summary with the later Windows and package results. Record current restore, build, formatting, analyzer, portable, SQL and interactive Windows results, remaining limitations, self-review and release decision. Preserve prior passes, failed attempts and the benchmark skip with their respective builds per FR-027, SC-001–008 and T066/T068/T081/T117 (partial).
+
+- [X] T156 [US1] MEDIUM — F80. Replace the fixed “application version 1” mismatch message in `ConnectionService.ReadAsync` with the required database schema version from `SchemaCompatibility.ExpectedVersion`. Extend connection tests for an older and newer schema to check the message, disconnected state and explicit maintenance guidance per FR-032, US1/AC9 and T021 (partial).
+
+- [X] T157 [US2] MEDIUM — F81. Check the selected detail row in `MainWindow.xaml` against the synthetic P09 report of dark account text on blue. Use compatible selection foreground and background brushes for readable account names with active and inactive focus. Verify the underline, keyboard focus cue, click and Enter navigation, UI Automation name and ID, and legibility at 100% and 150%. Record observations in `validation/ui-parity.md` per FR-009/012, US2/AC8, SC-002 and T148 (partial).
+
+- [X] T158 MEDIUM — F82. Publish the updated framework-dependent win-x64 candidate with `scripts/Publish-Windows.ps1`. Extend the recorded extracted-package launch and connection test through initialization of an empty synthetic database, runtime reopening, two-book switching and restart from the packaged executable. Record version, runtime, assets, SQL package and results in `validation/acceptance.md`. Reconcile verified instructions in README, quickstart and `docs/releases/phase-1.md` per FR-031/032, plan: Migration, Installation, and Recovery, and T067/T084/T119 (partial).
+
+## Phase 25: Convergence
+
+- [X] T159 [US3] HIGH — F83. Execute the current Windows journal failure/retry and date-input checks. Run `WindowBehaviorTests.JournalCloseShortcutRespectsPendingSaveAndDoesNotSubmitAgain`, `JournalEditorViewModelTests.DateShortcutTextInputUpdatesBothPickersAndRecoversInvalidText`, and `DateShortcutsCrossMonthYearAndLeapDayWithoutChangingTheOtherDate` on an interactive Windows desktop. Verify the failed pending save retains the draft and a close attempt does not submit a duplicate; verify `-`, `+`, and `T` affect only the focused date field, retain invalid text for correction, and respect calendar boundaries. Record per-test results against the current candidate in `validation/acceptance.md`; distinguish compilation from execution per FR-016/017/019, SC-004, US3/AC9 and US3/AC14 (partial).

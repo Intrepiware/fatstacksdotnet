@@ -3,8 +3,14 @@
   <ItemGroup><ProjectReference Include="../../src/FatStacks.Core/FatStacks.Core.csproj" /><ProjectReference Include="../../src/FatStacks.Infrastructure/FatStacks.Infrastructure.csproj" /></ItemGroup>
   <ItemGroup>
     <PackageReference Include="Autofac" Version="9.3.4" />
+    <Compile Include="../../src/FatStacks.Desktop/Composition/ConnectionModule.cs" Link="Desktop/ConnectionModule.cs" />
+    <Compile Include="../../src/FatStacks.Desktop/ViewModels/StartupViewModel.cs" Link="Desktop/StartupViewModel.cs" />
     <Compile Include="../../src/FatStacks.Desktop/Composition/BookScopeModule.cs" Link="Desktop/BookScopeModule.cs" />
     <Compile Include="../../src/FatStacks.Desktop/ReconciliationStatusFormatter.cs" Link="Desktop/ReconciliationStatusFormatter.cs" />
+    <Compile Include="../../src/FatStacks.Desktop/ViewModels/AsyncCommand.cs" Link="Desktop/AsyncCommand.cs" />
+    <Compile Include="../../src/FatStacks.Desktop/ViewModels/ConnectionViewModel.cs" Link="Desktop/ConnectionViewModel.cs" />
+    <Compile Include="../FatStacks.WindowsChecks/ConnectionViewModelTests.cs" Link="Desktop/ConnectionViewModelTests.cs" />
+    <Compile Include="../FatStacks.WindowsChecks/DiagnosticsTests.cs" Link="Desktop/DiagnosticsTests.cs" />
     <Compile Include="../FatStacks.WindowsChecks/BookScopeTests.cs" Link="Desktop/BookScopeTests.cs" />
     <Compile Include="../../src/FatStacks.Desktop/ViewModels/ObservableObject.cs" Link="Desktop/ObservableObject.cs" />
     <Compile Include="../../src/FatStacks.Desktop/ViewModels/AccountSetupViewModel.cs" Link="Desktop/AccountSetupViewModel.cs" />
@@ -12,6 +18,7 @@
     <Compile Include="../FatStacks.WindowsChecks/RegisterJourneyTests.cs" Link="Desktop/RegisterJourneyTests.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../src/FatStacks.Desktop/ViewModels/SecurityViewModels.cs" Link="Desktop/SecurityViewModels.cs" />
     <Compile Include="../../src/FatStacks.Desktop/ViewModels/JournalSaveNotice.cs" Link="Desktop/JournalSaveNotice.cs" />
     <Compile Include="../../src/FatStacks.Desktop/ViewModels/JournalEditorViewModel.cs" Link="Desktop/JournalEditorViewModel.cs" />
     <Compile Include="../FatStacks.WindowsChecks/JournalEditorViewModelTests.cs" Link="Desktop/JournalEditorViewModelTests.cs" />

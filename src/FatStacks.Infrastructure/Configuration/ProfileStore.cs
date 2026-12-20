@@ -4,8 +4,12 @@ using FatStacks.Core.Connections;
 using FatStacks.Core.Contracts;
 namespace FatStacks.Infrastructure.Configuration;
 
-public sealed class ProfileStore(string path, ISecretProtector protector) : IProfileStore
+public sealed class ProfileStore(string path) : IProfileStore
 {
+    public required ISecretProtector Protector
+    {
+        private get; init;
+    }
     private readonly SemaphoreSlim gate = new(1, 1);
     private bool unreadable;
     private sealed record StoredProfile(Guid ProfileId, string FriendlyName, string ProtectedConnection, Guid? ExpectedBookIdentifier);
@@ -28,7 +32,7 @@ public sealed class ProfileStore(string path, ISecretProtector protector) : IPro
             var profiles = stored.Profiles.Select(x => new ConnectionProfile(x!.ProfileId, x.FriendlyName,
                 new()
                 {
-                    ConnectionString = protector.Unprotect(x.ProtectedConnection)
+                    ConnectionString = Protector.Unprotect(x.ProtectedConnection)
                 }, x.ExpectedBookIdentifier)).ToArray();
             var configuration = new ProfileConfiguration(1, profiles, stored.LastSuccessfulProfileId);
             if (!Valid(configuration))
@@ -53,7 +57,7 @@ public sealed class ProfileStore(string path, ISecretProtector protector) : IPro
             if (unreadable)
                 return OperationResult<bool>.Fail("Resolve the unreadable saved profiles before replacing them.");
             var stored = new StoredConfiguration(1, configuration.Profiles.Select(x => new StoredProfile(x.ProfileId,
-                x.FriendlyName.Trim(), protector.Protect(x.Settings.ConnectionString), x.ExpectedBookIdentifier)).Cast<StoredProfile?>().ToList(), configuration.LastSuccessfulProfileId);
+                x.FriendlyName.Trim(), Protector.Protect(x.Settings.ConnectionString), x.ExpectedBookIdentifier)).Cast<StoredProfile?>().ToList(), configuration.LastSuccessfulProfileId);
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
             var temporary = path + ".tmp";
             await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(stored, new JsonSerializerOptions { WriteIndented = true }), cancellationToken);

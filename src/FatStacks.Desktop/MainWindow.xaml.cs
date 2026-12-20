@@ -97,6 +97,11 @@ public partial class MainWindow : Window
             var entry = edit ? await current.LoadSelectedEntryAsync() : null;
             if (edit && entry is null || !current.IsCurrent)
                 return;
+            if (entry is { EntryKind: 1 or 2 })
+            {
+                await ShowHoldingsAsync(entry);
+                return;
+            }
             if (app.ResolveBook<JournalEditorViewModel>() is not { } editor)
                 return;
             editor.Initialize(entry, current.AccountRecords, current.Currency, new BookCalendar(Sessions.Active!.Book.TimeZoneId).Today, current.AccountId);
@@ -224,6 +229,50 @@ public partial class MainWindow : Window
         Render();
         Warning.Text = Connections.Warnings;
     }
+    internal async Task ChangeBookFromEditorAsync(Window editor, bool disconnect, bool hasDraft, Func<Task<bool>> save)
+    {
+        var original = Sessions.Active;
+        var dialog = disconnect ? null : new ConnectionWindow(Connections) { Owner = editor };
+        Task<UnsavedDecision> Decide()
+        {
+            if (!hasDraft || !ReferenceEquals(Sessions.Active, original))
+                return Task.FromResult(UnsavedDecision.Discard);
+            var choice = MessageBox.Show(dialog?.IsVisible == true ? dialog : editor,
+                "Save this entry before leaving the book? Choose No to discard it.",
+                "Unsaved entry", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
+            return Task.FromResult(choice switch
+            {
+                MessageBoxResult.Yes => UnsavedDecision.Save,
+                MessageBoxResult.No => UnsavedDecision.Discard,
+                _ => UnsavedDecision.Cancel
+            });
+        }
+        var previousDecision = Connections.ResolveDraft;
+        var previousSave = Connections.SaveDraft;
+        void ReturnToEditor(object? sender, EventArgs args) => Dispatcher.BeginInvoke(new Action(dialog!.Close));
+        try
+        {
+            if (disconnect)
+                await Sessions.DisconnectAsync(Decide, save);
+            else
+            {
+                Connections.ResolveDraft = Decide;
+                Connections.SaveDraft = save;
+                Connections.ReturnToDraft += ReturnToEditor;
+                dialog!.ShowDialog();
+            }
+        }
+        finally
+        {
+            Connections.ReturnToDraft -= ReturnToEditor;
+            Connections.ResolveDraft = previousDecision;
+            Connections.SaveDraft = previousSave;
+        }
+        if (!ReferenceEquals(Sessions.Active, original))
+            editor.Close();
+        Render();
+        Warning.Text = Connections.Warnings;
+    }
     private void ExitClicked(object sender, RoutedEventArgs e) => Close();
     private void ConnectionsClicked(object sender, RoutedEventArgs e) => ShowConnections();
     private async void DisconnectClicked(object sender, RoutedEventArgs e)
@@ -274,8 +323,8 @@ public partial class MainWindow : Window
     }
     private async void DetailAccountClicked(object sender, RoutedEventArgs e)
     {
-        if (register is { } model && sender is System.Windows.Documents.Hyperlink { Tag: long id })
-            await model.SelectAccountAsync(id, model.Selected?.EntryId);
+        if (register is { } model && sender is Button { DataContext: EntryLine line })
+            await model.SelectAccountAsync(line.AccountId, model.Selected?.EntryId);
     }
     private async void AccountsClicked(object sender, RoutedEventArgs e)
     {
@@ -284,6 +333,31 @@ public partial class MainWindow : Window
             new AccountSetupWindow(model) { Owner = this }.ShowDialog();
             if (register is { } current)
                 await current.RefreshAsync();
+        }
+    }
+    private async void BookSettingsClicked(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app && app.ResolveBook<BookSettingsViewModel>() is { } model &&
+            new BookSettingsWindow(model) { Owner = this }.ShowDialog() == true)
+        {
+            Render();
+            if (register is { } current)
+                await current.RefreshAsync();
+        }
+    }
+    private void SecuritiesClicked(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app && app.ResolveBook<SecuritySetupViewModel>() is { } model)
+            new SecuritySetupWindow(model) { Owner = this }.ShowDialog();
+    }
+    private async void HoldingsClicked(object sender, RoutedEventArgs e) => await ShowHoldingsAsync(null);
+    private async Task ShowHoldingsAsync(FatStacks.Core.Journal.JournalRequest? entry)
+    {
+        if (Application.Current is App app && app.ResolveBook<HoldingEntryViewModel>() is { } model && register is { } current)
+        {
+            new HoldingEntryWindow(model, entry) { Owner = this }.ShowDialog();
+            if (model.Saved is { } saved)
+                await current.JournalSavedAsync(saved);
         }
     }
     private void Render()

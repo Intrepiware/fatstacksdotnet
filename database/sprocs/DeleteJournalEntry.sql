@@ -34,19 +34,20 @@ BEGIN
                       FROM   dbo.JournalEntryLine
                       WHERE  JournalEntryId = @JournalEntryId)
             THROW 51002, 'Reload the complete journal entry.', 1;
-        IF EXISTS (SELECT 1
-                   FROM   dbo.JournalEntry
-                   WHERE  JournalEntryId = @JournalEntryId
-                          AND EntryKind <> 0)
-           OR EXISTS (SELECT 1
-                      FROM   dbo.JournalEntryLine
-                      WHERE  JournalEntryId = @JournalEntryId
-                             AND SecurityId IS NOT NULL)
-            THROW 51001, 'Security entries require the security workflow.', 1;
+        DECLARE @Affected TABLE (AccountId bigint, SecurityId bigint, PRIMARY KEY(AccountId, SecurityId));
+        INSERT @Affected
+        SELECT AccountId, SecurityId FROM dbo.JournalEntryLine
+        WHERE JournalEntryId = @JournalEntryId AND SecurityId IS NOT NULL;
         DELETE dbo.JournalEntryLine
         WHERE  JournalEntryId = @JournalEntryId;
         DELETE dbo.JournalEntry
         WHERE  JournalEntryId = @JournalEntryId;
+        IF EXISTS (SELECT 1 FROM @Affected a
+                   CROSS APPLY dbo.HoldingHistory(a.AccountId, a.SecurityId) h
+                   WHERE h.Units < 0 OR h.CarryingAmount < 0
+                      OR (h.Units = 0 AND h.CarryingAmount <> 0)
+                      OR (h.Units <> 0 AND h.CarryingAmount = 0))
+            THROW 51003, 'This change would overdraw a holding or strand units or carrying value.', 1;
         COMMIT TRANSACTION;
         SELECT CAST (1 AS BIT) AS Deleted;
     END TRY

@@ -8,7 +8,14 @@ public enum UnsavedDecision
 public sealed class BookSession(ConnectionProfile profile, BookInfo book) : IDisposable
 {
     public ConnectionProfile Profile { get; } = profile;
-    public BookInfo Book { get; } = book;
+    public BookInfo Book { get; private set; } = book;
+    public void ApplySettings(string name, string currency, string timeZone) =>
+        Book = Book with
+        {
+            Name = name,
+            CurrencyCode = currency,
+            TimeZoneId = timeZone
+        };
     public CancellationTokenSource Reads { get; } = new();
     private readonly object gate = new();
     private readonly List<Task> writes = [];
@@ -51,8 +58,17 @@ public sealed class BookSession(ConnectionProfile profile, BookInfo book) : IDis
     }
 }
 
-public sealed class BookSessionCoordinator(IBookConnectionService connections, IProfileStore profiles)
+public sealed class BookSessionCoordinator
 {
+    public required IBookConnectionService Connections
+    {
+        private get; init;
+    }
+    public required IProfileStore Profiles
+    {
+        private get; init;
+    }
+
     public BookSession? Active
     {
         get; private set;
@@ -70,7 +86,7 @@ public sealed class BookSessionCoordinator(IBookConnectionService connections, I
             if (decision == UnsavedDecision.Cancel || (decision == UnsavedDecision.Save && !await saveDraft()))
                 return OperationResult<BookSession>.Fail("Switch cancelled.", Outcome.Cancelled);
             await DisconnectCoreAsync();
-            var opened = await connections.OpenAsync(profile, cancellationToken);
+            var opened = await Connections.OpenAsync(profile, cancellationToken);
             if (!opened.IsSuccess || opened.Value is null)
                 return new(opened.Outcome, Message: opened.Message, Warnings: opened.Warnings);
             cancellationToken.ThrowIfCancellationRequested();
@@ -81,12 +97,12 @@ public sealed class BookSessionCoordinator(IBookConnectionService connections, I
             };
             Active = new(associated, opened.Value);
             SessionChanged?.Invoke(this, EventArgs.Empty);
-            var loaded = await profiles.LoadAsync(CancellationToken.None);
+            var loaded = await Profiles.LoadAsync(CancellationToken.None);
             string warning = "";
             if (loaded.IsSuccess && loaded.Value is not null)
             {
                 var updated = loaded.Value.Profiles.Where(x => x.ProfileId != profile.ProfileId).Append(associated).ToArray();
-                var saved = await profiles.SaveAsync(new(1, updated, profile.ProfileId), CancellationToken.None);
+                var saved = await Profiles.SaveAsync(new(1, updated, profile.ProfileId), CancellationToken.None);
                 if (!saved.IsSuccess)
                     warning = "Book opened, but its profile or startup preference was not saved.";
             }

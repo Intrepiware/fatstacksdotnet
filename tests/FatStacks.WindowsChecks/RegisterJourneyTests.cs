@@ -12,6 +12,90 @@ namespace FatStacks.WindowsChecks;
 public sealed class RegisterJourneyTests
 {
     [TestMethod]
+    public async Task ClosingAccountsDiscardsLateResultsAfterSwitchingBooks()
+    {
+        var (sessions, first) = await OpenAsync();
+        var late = new TaskCompletionSource<IReadOnlyList<AccountRecord>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var accounts = new Accounts { PendingList = late.Task, IgnoreCancellation = true };
+        var model = new AccountSetupViewModel { Session = first, Accounts = accounts };
+        using var dialog = new CancellationTokenSource();
+        var load = model.LoadAsync(dialog.Token);
+        Assert.IsTrue(model.Busy && model.CanClose);
+        dialog.Cancel();
+        Assert.IsTrue(accounts.ListToken.IsCancellationRequested);
+        Assert.IsFalse(first.Reads.IsCancellationRequested);
+        var next = await sessions.SwitchAsync(first.Profile with
+        {
+            ProfileId = Guid.NewGuid()
+        },
+            () => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
+        Assert.IsTrue(next.IsSuccess);
+        using var second = next.Value!;
+        late.SetResult(await new Accounts().ListAsync());
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => load);
+        Assert.IsEmpty(model.Records);
+        Assert.IsEmpty(model.VisibleAccounts);
+        var current = new AccountSetupViewModel { Session = second, Accounts = new Accounts() };
+        await current.LoadAsync();
+        Assert.HasCount(2, current.Records);
+    }
+
+    [TestMethod]
+    public async Task SessionCancellationStopsAnOpenAccountRead()
+    {
+        var (sessions, first) = await OpenAsync();
+        var accounts = new Accounts { PendingList = new TaskCompletionSource<IReadOnlyList<AccountRecord>>().Task };
+        var model = new AccountSetupViewModel { Session = first, Accounts = accounts };
+        var load = model.LoadAsync();
+        await sessions.DisconnectAsync(() => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
+        await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => load.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.IsTrue(accounts.ListToken.IsCancellationRequested);
+        Assert.IsEmpty(model.Records);
+    }
+
+    [TestMethod]
+    public async Task AccountsStayOpenUntilSuccessfulSaveRefreshesTheList()
+    {
+        var (_, first) = await OpenAsync();
+        using var session = first;
+        var accounts = new Accounts();
+        var model = new AccountSetupViewModel { Session = session, Accounts = accounts };
+        await model.LoadAsync();
+        model.Name = "New bank";
+        var refresh = new TaskCompletionSource<IReadOnlyList<AccountRecord>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        accounts.PendingList = refresh.Task;
+
+        var save = model.SaveAsync();
+        Assert.IsNotNull(accounts.Saved);
+        Assert.IsFalse(save.IsCompleted);
+        Assert.IsTrue(model.Busy);
+        Assert.IsFalse(model.CanClose);
+
+        accounts.PendingList = null;
+        refresh.SetResult(await accounts.ListAsync());
+        Assert.IsTrue(await save.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.AreEqual(accounts.Saved.AccountId, model.Selected?.AccountId);
+        Assert.IsTrue(model.CanClose && model.Idle);
+    }
+
+    [TestMethod]
+    public async Task InvestmentOnlyBookCanBeReachedFromEmptyBanksTab()
+    {
+        var (sessions, session) = await OpenAsync();
+        var accounts = new Accounts();
+        accounts.Clear();
+        using var model = new MainWindowViewModel { Accounts = accounts, Register = new Register(), Session = session, Sessions = sessions };
+        await model.RefreshAsync();
+        Assert.AreEqual("Create an account to start.", model.Status);
+        await accounts.SaveAsync(new(null, null, "Investment", 6, 3, new(2020, 1, 1), null));
+        await model.RefreshAsync();
+        StringAssert.Contains(model.Status, "another tab");
+        model.GroupIndex = 2;
+        Assert.AreEqual(1L, model.AccountId);
+        Assert.AreEqual("Investment", model.Tree.Single().Label);
+    }
+
+    [TestMethod]
     [DataRow(Outcome.Conflict)]
     [DataRow(Outcome.Failed)]
     public async Task RepeatedPostingSelectionSurvivesRefreshAndFailedStatusWrite(Outcome failure)
@@ -572,7 +656,7 @@ public sealed class RegisterJourneyTests
     }
     internal static async Task<(BookSessionCoordinator, BookSession)> OpenAsync()
     {
-        var coordinator = new BookSessionCoordinator(new Connections(), new Store());
+        var coordinator = new BookSessionCoordinator { Connections = new Connections(), Profiles = new Store() };
         var result = await coordinator.SwitchAsync(new(Guid.NewGuid(), "Synthetic", new()
         {
             ConnectionString = "unused"
@@ -604,10 +688,29 @@ public sealed class RegisterJourneyTests
         {
             get; set;
         }
-        public Task<IReadOnlyList<AccountRecord>> ListAsync(CancellationToken ct = default) =>
-            PendingList?.WaitAsync(ct) ?? Task.FromResult<IReadOnlyList<AccountRecord>>(records.ToArray());
+        public CancellationToken ListToken
+        {
+            get; private set;
+        }
+        public bool IgnoreCancellation
+        {
+            get; init;
+        }
+        public Task<OperationResult<AccountRecord>>? PendingSave
+        {
+            get; set;
+        }
+        public Task<IReadOnlyList<AccountRecord>> ListAsync(CancellationToken ct = default)
+        {
+            ListToken = ct;
+            if (PendingList is null)
+                return Task.FromResult<IReadOnlyList<AccountRecord>>(records.ToArray());
+            return IgnoreCancellation ? PendingList : PendingList.WaitAsync(ct);
+        }
         public Task<OperationResult<AccountRecord>> SaveAsync(AccountRequest r, CancellationToken ct = default)
         {
+            if (PendingSave is not null)
+                return PendingSave;
             Saved = new(records.Count + 1, 1, r.ParentAccountId, r.Name, r.TypeId, r.GroupId ?? 1, r.OpenDate, r.CloseDate);
             records.Add(Saved);
             return Task.FromResult(OperationResult<AccountRecord>.Success(Saved));

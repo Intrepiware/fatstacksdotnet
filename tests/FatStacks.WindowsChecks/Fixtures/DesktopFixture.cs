@@ -39,9 +39,60 @@ public sealed class DesktopFixture : IDisposable
         Assert.Fail($"Desktop control {id} was not found before timeout.");
         return null!;
     }
-    public Task<AutomationElement> WaitForDetailLinkAsync(string name) => WaitForDescendantAsync("EntryDetails",
-        new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink),
-            new PropertyCondition(AutomationElement.NameProperty, name)), $"Detail link '{name}'");
+    public static Condition DetailAccountButton
+    {
+        get;
+    } = new AndCondition(
+        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+        new PropertyCondition(AutomationElement.AutomationIdProperty, "EntryDetailAccount"));
+
+    public async Task<AutomationElement> WaitForDetailAccountAsync(string name)
+    {
+        var match = new AndCondition(DetailAccountButton, new PropertyCondition(AutomationElement.NameProperty, name));
+        int? rowCount = null;
+        var observedNames = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < 150; i++)
+        {
+            try
+            {
+                if (Find("EntryDetails") is { } details)
+                {
+                    if (details.FindFirst(TreeScope.Descendants, match) is { } visibleButton)
+                        return visibleButton;
+
+                    if (details.TryGetCurrentPattern(GridPattern.Pattern, out var pattern))
+                    {
+                        var grid = (GridPattern)pattern;
+                        var rows = grid.Current.RowCount;
+                        rowCount = rows;
+                        // WPF realizes and scrolls to the requested cell. Column zero contains the account buttons.
+                        for (var row = 0; row < rows; row++)
+                        {
+                            var cell = grid.GetItem(row, 0);
+                            if (cell is null)
+                                break;
+                            if (cell.FindFirst(TreeScope.Descendants, match) is { } realizedButton)
+                                return realizedButton;
+                            foreach (AutomationElement button in cell.FindAll(TreeScope.Descendants, DetailAccountButton))
+                                observedNames.Add(button.Current.Name);
+                        }
+                    }
+                }
+            }
+            catch (ElementNotAvailableException)
+            {
+                // Navigation and reload replace the detail items. Reacquire the grid on the next poll.
+            }
+            await Task.Delay(100);
+        }
+
+        var status = Find("RegisterStatus")?.Current.Name;
+        var selection = Find("SelectedJournalEntry")?.Current.Name;
+        throw new AssertFailedException(
+            $"Detail account button '{name}' did not appear in EntryDetails. Register status: '{status}'. " +
+            $"Selection: '{selection}'. Detail rows: {rowCount?.ToString() ?? "unavailable"}. " +
+            $"Observed account buttons: [{string.Join(", ", observedNames)}].");
+    }
 
     public async Task<AutomationElement> WaitForDescendantAsync(string parentId, Condition condition, string description = "The expected control")
     {

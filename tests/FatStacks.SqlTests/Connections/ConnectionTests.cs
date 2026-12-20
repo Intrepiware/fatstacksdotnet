@@ -24,7 +24,7 @@ public sealed class ConnectionTests
                 File.Copy(file, target);
             }
             await File.WriteAllTextAsync(Path.Combine(scripts, "afterMigration", "998_Abort.sql"), "THROW 51002, 'Synthetic deployment failure', 1;");
-            var setup = new DatabaseSetup { Transport = new(), ScriptDirectory = scripts };
+            var setup = new DatabaseSetup { Transport = new(), Connections = Service(), ScriptDirectory = scripts };
             Assert.IsFalse((await setup.InitializeAsync(db.Settings, new("Test", "USD", "UTC"))).IsSuccess);
             await db.ExecuteAsync("IF OBJECT_ID('dbo.Book') IS NOT NULL OR OBJECT_ID('dbo.SchemaVersion') IS NOT NULL THROW 51003, 'Deployment did not roll back', 1;");
             Assert.IsFalse((await Service().TestAsync(db.Settings)).IsSuccess);
@@ -63,7 +63,31 @@ public sealed class ConnectionTests
         })).IsSuccess);
     }
     [TestMethod]
-    [DataRow("UPDATE dbo.SchemaVersion SET Version=2")]
+    [DataRow(1)]
+    [DataRow(3)]
+    public async Task MismatchedSchemaReportsRequiredVersionAndLeavesSessionDisconnected(int version)
+    {
+        await using var db = await Fixtures.BookDatabaseFixture.CreateAsync();
+        await db.InitializeAsync();
+        await db.ExecuteAsync($"UPDATE dbo.SchemaVersion SET Version={version}");
+        var sessions = new BookSessionCoordinator { Connections = Service(), Profiles = new UnusedProfiles() };
+        var result = await sessions.SwitchAsync(new(Guid.NewGuid(), "Synthetic", db.Settings),
+            () => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
+        Assert.IsFalse(result.IsSuccess);
+        Assert.IsNull(sessions.Active);
+        StringAssert.Contains(result.Message, $"requires schema version {SchemaCompatibility.ExpectedVersion}");
+        StringAssert.Contains(result.Message, "explicit maintenance");
+    }
+
+    private sealed class UnusedProfiles : IProfileStore
+    {
+        public Task<OperationResult<ProfileConfiguration>> LoadAsync(CancellationToken cancellationToken = default) =>
+            throw new AssertFailedException("A failed connection must not read startup preferences.");
+        public Task<OperationResult<bool>> SaveAsync(ProfileConfiguration configuration, CancellationToken cancellationToken = default) =>
+            throw new AssertFailedException("A failed connection must not change startup preferences.");
+    }
+
+    [TestMethod]
     [DataRow("DELETE dbo.SchemaVersion")]
     [DataRow("DROP TABLE dbo.SchemaVersion")]
     public async Task IncompatibleMissingOrUnreadableSchemaNeverOpens(string change)

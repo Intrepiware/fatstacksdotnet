@@ -144,6 +144,7 @@ restrictive and delete lines before the header. Do not add soft-delete flags or 
 | Symbol | nvarchar(32), required; UNIQUE(BookId, Symbol) |
 | Name | nvarchar(200), required |
 | QuantityPrecision | tinyint, CHECK 0 through 8 |
+| PrecisionLocked | bit, permanently set on first saved movement |
 | CreateDate, UpdateDate | UTC datetime2(7) |
 
 Validate quantity against the declared scale and the decimal(18,8) range. The maximum magnitude
@@ -169,7 +170,7 @@ the application does not calculate an allocation or market value.
 
 SchemaVersion has SchemaVersionId bigint PK, assigned 1 without IDENTITY, with CHECK value = 1.
 Its Version is int NOT NULL.
-The initial application expects version 1. Missing, unreadable, or unequal version blocks
+The US5 application expects version 2. Missing, unreadable, or unequal version blocks
 activation. This is independent of grate's own migration history.
 
 Keep one current definition per procedure/view in grate's standard sprocs/views folders.

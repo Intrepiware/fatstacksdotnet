@@ -1,0 +1,25 @@
+<Window x:Class="FatStacks.Desktop.Views.HoldingEntryWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Holdings" Width="510" Height="620" WindowStartupLocation="CenterOwner" Loaded="LoadForm">
+ <Window.Resources>
+  <Style x:Key="AccountChoice" TargetType="ComboBoxItem">
+   <Setter Property="AutomationProperties.Name" Value="{Binding Path}"/>
+  </Style>
+ </Window.Resources>
+ <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+  <Menu HorizontalAlignment="Left"><MenuItem Header="_Book" AutomationProperties.AutomationId="EditorBookMenu">
+    <MenuItem Header="Switch book…" AutomationProperties.AutomationId="EditorSwitch" Click="SwitchBook"/>
+    <MenuItem Header="Disconnect…" AutomationProperties.AutomationId="EditorDisconnect" Click="DisconnectBook"/>
+   </MenuItem></Menu>
+   <Label Content="Current holdings · units and carrying amount" Target="{Binding ElementName=Positions}"/><ListBox x:Name="Positions" MaxHeight="100"/>
+  <Label Content="Action" Target="{Binding ElementName=ActionBox}"/><ComboBox x:Name="ActionBox" SelectionChanged="SelectAction"/>
+  <Label Content="Security" Target="{Binding ElementName=Security}"/><ComboBox x:Name="Security" DisplayMemberPath="Symbol" SelectedValuePath="SecurityId"/>
+  <Label Content="Receiving investment account" Target="{Binding ElementName=Debit}"/><ComboBox x:Name="Debit" ItemContainerStyle="{StaticResource AccountChoice}" DisplayMemberPath="Path" SelectedValuePath="Id"/>
+  <Label x:Name="CreditLabel" Content="Equity offset account" Target="{Binding ElementName=Credit}"/><ComboBox x:Name="Credit" ItemContainerStyle="{StaticResource AccountChoice}" DisplayMemberPath="Path" SelectedValuePath="Id"/>
+  <Label Content="Accounting date" Target="{Binding ElementName=Date}"/><DatePicker x:Name="Date" PreviewTextInput="DateShortcut" DateValidationError="InvalidDate"/>
+  <Label Content="Units" Target="{Binding ElementName=Units}"/><TextBox x:Name="Units" />
+  <Label x:Name="AmountLabel" Content="Carrying amount" Target="{Binding ElementName=Amount}"/><TextBox x:Name="Amount" />
+  <Label Content="Description" Target="{Binding ElementName=DescriptionBox}"/><TextBox x:Name="DescriptionBox" MaxLength="1000"/>
+  <TextBlock x:Name="ResetWarning" Foreground="#854D0E" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+  <TextBlock x:Name="Feedback" Foreground="DarkRed" TextWrapping="Wrap" Margin="0,10"/>
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button x:Name="Save" Content="Save" Click="SaveForm" IsEnabled="False"/><Button Content="Close" IsCancel="True"/></StackPanel>
+ </StackPanel></ScrollViewer>
+</Window>

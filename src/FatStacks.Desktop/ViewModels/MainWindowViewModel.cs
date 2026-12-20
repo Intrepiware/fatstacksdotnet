@@ -368,6 +368,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
 
             accounts = loaded;
             balances = totals;
+            Changed(nameof(Currency));
             Changed(nameof(AccountSummary));
             accountId = refreshedAccount?.AccountId ?? accounts.FirstOrDefault()?.AccountId;
             Changed(nameof(AccountId));
@@ -545,7 +546,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             AccountTitle = "Transaction register";
             AccountPath = "Select an account to view its transactions";
             ReadState = RegisterReadState.Idle;
-            Status = "Create an account to start.";
+            Status = accounts.Count == 0 ? "Create an account to start." : "Select an account here or choose another tab.";
             return;
         }
         var account = accounts.Single(x => x.AccountId == id);

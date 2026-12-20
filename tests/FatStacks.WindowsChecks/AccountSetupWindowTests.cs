@@ -1,3 +1,7 @@
+using FatStacks.Core.Accounts;
+using FatStacks.Core.Contracts;
+using FatStacks.Desktop;
+using System.Windows.Input;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -10,6 +14,66 @@ namespace FatStacks.WindowsChecks;
 [DoNotParallelize]
 public sealed class AccountSetupWindowTests
 {
+    [STATestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void CloseDuringAccountReadCancelsOnlyTheDialog(bool shortcut)
+    {
+        WindowShortcuts.Register();
+        var (_, first) = RegisterJourneyTests.OpenAsync().GetAwaiter().GetResult();
+        using var session = first;
+        var accounts = new RegisterJourneyTests.Accounts { PendingList = new TaskCompletionSource<IReadOnlyList<AccountRecord>>().Task };
+        var window = new AccountSetupWindow(new AccountSetupViewModel { Accounts = accounts, Session = session });
+        try
+        {
+            window.Show();
+            Pump();
+            if (shortcut)
+                ApplicationCommands.Close.Execute(null, window);
+            else
+                AccessKeyManager.ProcessKey(PresentationSource.FromVisual(window), "C", false);
+            Pump();
+            Assert.IsFalse(window.IsVisible);
+            Assert.IsTrue(accounts.ListToken.IsCancellationRequested);
+            Assert.IsFalse(session.Reads.IsCancellationRequested);
+        }
+        finally { if (window.IsVisible) window.Close(); }
+    }
+
+    [STATestMethod]
+    public void AccountCloseCommandWaitsForPendingSave()
+    {
+        WindowShortcuts.Register();
+        var (_, first) = RegisterJourneyTests.OpenAsync().GetAwaiter().GetResult();
+        using var session = first;
+        var pending = new TaskCompletionSource<OperationResult<AccountRecord>>();
+        var accounts = new RegisterJourneyTests.Accounts { PendingSave = pending.Task };
+        var model = new AccountSetupViewModel { Accounts = accounts, Session = session };
+        var window = new AccountSetupWindow(model);
+        try
+        {
+            window.Show();
+            Pump();
+            var save = model.SaveAsync();
+            ApplicationCommands.Close.Execute(null, window);
+            Assert.IsTrue(window.IsVisible);
+            pending.SetResult(OperationResult<AccountRecord>.Fail("Synthetic failure"));
+            Pump();
+            Assert.IsTrue(save.IsCompletedSuccessfully);
+            Assert.IsFalse(save.GetAwaiter().GetResult());
+            Assert.IsTrue(model.CanClose && model.Idle);
+            ApplicationCommands.Close.Execute(null, window);
+            Assert.IsFalse(window.IsVisible);
+        }
+        finally
+        {
+            pending.TrySetResult(OperationResult<AccountRecord>.Fail("Cleanup"));
+            Pump();
+            if (window.IsVisible)
+                window.Close();
+        }
+    }
+
     [STATestMethod]
     public void AccountControlsCreateWithExplicitGroupAndRetainStableIdentityOnRename()
     {

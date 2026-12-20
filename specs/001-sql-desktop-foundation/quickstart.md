@@ -1,10 +1,8 @@
 # Quickstart and Validation Guide
 
-**Status:** Connections and US2 account/register functionality are implemented. See
-[US1 validation](validation/us1.md), [US2 validation](validation/us2.md), and the
-[user-reported WindowsChecks pass](validation/windowschecks-2026-11-18.md).
-Use the [manual US1/US2 checklist](validation/manual-us2.md) for the current hands-on test pass.
-Monetary journal maintenance is implemented; see [US3 validation](validation/us3.md) for SQL and portable results and pending Windows checks. Reconciliation and security workflows remain planned for US4–US5.
+The desktop implements [connections](validation/us1.md), [registers](validation/us2.md),
+[journals](validation/us3.md), [reconciliation](validation/us4.md) and [holdings](validation/us5.md).
+See the [acceptance report](validation/acceptance.md) for executed checks and remaining gaps.
 
 ## Prerequisites
 
@@ -13,9 +11,10 @@ need the .NET desktop development workload. Obtain SQL Server 2022 or later, wit
 databases and a separate non-administrator runtime identity. SQL Server installation is outside
 scope. Use only synthetic data. Never point fault tests at a real book.
 
-The implementation must include a local grate tool manifest, restoreable package versions,
-runtime-role setup instructions, and a Windows CI workflow. Credentials stay outside the repo,
-command-line arguments, and test output. Use integrated authentication or protected local settings.
+Install Git for the temporary merge fixtures. Configure disposable maintenance and runtime
+logins using the [testing guide](../../docs/testing.md). Keep credentials outside source,
+command arguments and logs. Use the [book setup steps](../../README.md#prepare-a-book)
+for role mapping and the [release guide](../../docs/releases/phase-1.md) for v1 upgrades.
 
 ## Restore, Build, Test, and Run
 
@@ -41,13 +40,18 @@ Windows tests verify actual bindings and user workflows. Keep those evidence typ
 
 ## Initialize and Open Two Books
 
-1. Launch the app and add profiles Personal and Test for the two empty databases.
-2. Test either connection. Expect schema-not-initialized feedback and no automatic schema change.
+1. Set [isolated profile storage](../../README.md#verify-the-first-entry-in-a-synthetic-book)
+   before launch. For package verification, extract the ZIP into a clean folder and start
+   `./FatStacks.Desktop.exe` there from that same PowerShell session for every launch.
+   Configure Personal and Test using runtime credentials for separate empty synthetic databases.
+2. With runtime access to the empty database, test either connection. Expect schema-not-initialized feedback and no automatic schema change.
 3. Select Initialize for Personal. Supply explicit maintenance credentials, book name, USD, and
    a Windows time zone. The adapter runs the grate package against that selected database.
-4. Open Personal with the runtime identity. Create Bank, Expense, Equity, and two Investment/
-   Brokerage accounts. No manual financial record edits are needed.
-5. Initialize Test with EUR. Switch to Test and restart. Expect Test to reopen automatically.
+4. Have the operator map the runtime login to a database user and grant membership in
+   FatStacksRuntime. Save/Open Personal with that login. Follow the README first-entry
+   steps through restart and verify both postings and balances. This supplies the opening
+   entry below. Add Expense and two Investment/Brokerage accounts for later checks.
+5. Initialize Test with EUR. Repeat the role mapping in Test. Switch to Test and restart. Expect Test to reopen automatically.
 6. Rename Test and restart. Expect the same profile ID and book. Test an unreachable profile;
    it must not replace the startup preference.
 7. Switch with a draft, a pending write, and a delayed read. Exercise Save, Discard, and Cancel.
@@ -73,7 +77,7 @@ Create each fixture in an isolated book or reset the test database between cases
 | Edit expense 25 to 30, then delete it | Bank decreases by another 5, then regains 30; no leftover lines |
 | Old opening outside 90 days plus recent expense | Recent running balance includes the old opening |
 | Search hides an earlier row | Retained rows keep their original running balances |
-| Multiple selected-account lines net to zero | Row remains visible; Payment/Deposit blank; all details retained |
+| Multiple selected-account lines net to zero | One row per posting in LineOrder, with individual Payment or Deposit and all details retained |
 | Equal dates across restart | Order remains AccountingDate then JournalEntryId |
 
 Test all five classes and all account types. Rename parents and close accounts. Verify history,
@@ -103,8 +107,8 @@ observed cases. It is not evidence of every possible network failure.
 ## Reconciliation and Security Run
 
 Test every pair of the three reconciliation states across a two-account entry. Refresh and
-restart after each change. Verify no amount changes. Test Mixed for multiple selected-account
-lines. A financial edit resets only affected lines; unchanged lines keep identity and status.
+restart after each change. Verify no amount changes. For multiple lines in the selected account, change one posting and verify
+the other retains its independent status. A financial edit resets only affected lines; unchanged lines keep identity and status.
 
 Open 1.234567 units with carrying amount 100.00 against Equity. Transfer 0.234567 units and 20.00
 from holding A to holding B. Expect A = 1.000000 units/80.00 and B = 0.234567 units/20.00.
@@ -149,8 +153,10 @@ results, Windows parity evidence, and measured timings. Document installation an
 steps. State recovery and compatibility effects for each migration. Operator backups are optional;
 the application does not implement backup management or storage encryption.
 
-## Planning Review Evidence
+## Candidate packaging
 
-This planning run checked requirement coverage, document links, stale guidance, and constitution
-alignment. It did not execute the proposed application commands, accounting tests, SQL scenarios,
-Windows checks, or performance measurements. Those results remain unverified.
+Run `pwsh -File scripts/Publish-Windows.ps1` with PowerShell 7. On an interactive Windows
+desktop with the x64 .NET 10 Desktop Runtime, launch the published executable, check the
+icon and connection dialog, initialize an empty disposable database and reopen it as a
+runtime user. Repeat the two-book switch after closing and restarting the packaged app.
+Record results separately from the SDK-based journeys.

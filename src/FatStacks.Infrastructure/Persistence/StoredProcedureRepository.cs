@@ -63,11 +63,16 @@ public sealed class StoredProcedureRepository : IJournalStore
     private static OperationResult<T> WriteFailure<T>(Exception ex) => ex switch
     {
         SqlException { Number: 51002 } => OperationResult<T>.Fail("This entry changed. Reload it before retrying; your draft has been retained.", Outcome.Conflict),
+        SqlException { Number: 51003 } => OperationResult<T>.Fail("This change would leave an invalid holding. Check later transfers, units, and carrying amounts.", Outcome.ValidationFailure),
         SqlException { Number: 51001 } => OperationResult<T>.Fail("The entry is invalid. Check amounts, currency, account eligibility, and dates.", Outcome.ValidationFailure),
         _ => OperationResult<T>.Fail("The write was not confirmed. Keep this draft and reload before retrying.")
     };
     public async Task<OperationResult<JournalSaveResult>> SaveAsync(JournalRequest request, CancellationToken ct = default)
     {
+        // The TVP has a fixed scale. Reject values SqlClient could round during binding.
+        if (request.Lines.Any(l => l.Quantity is { } q && (q is < -9999999999.99999999m or > 9999999999.99999999m ||
+                decimal.Round(q, 8) != q) || l.CurrencyCode is not ("USD" or "EUR" or "JPY")))
+            return OperationResult<JournalSaveResult>.Fail("Check the security quantity and book currency.", Outcome.ValidationFailure);
         try
         {
             await using var connection = Database.CreateConnection();
@@ -100,7 +105,7 @@ public sealed class StoredProcedureRepository : IJournalStore
             var reset = new List<long>();
             while (await reader.ReadAsync(ct))
             {
-                lines.Add(new(reader.GetInt64(0), (byte[])reader[1], reader.GetInt64(2), reader.GetInt32(3), reader.GetDecimal(4), reader.GetDecimal(5), request.Lines[0].CurrencyCode, reader.GetByte(6)));
+                lines.Add(new(reader.GetInt64(0), (byte[])reader[1], reader.GetInt64(2), reader.GetInt32(3), reader.GetDecimal(4), reader.GetDecimal(5), request.Lines[0].CurrencyCode, reader.GetByte(6), reader.IsDBNull(8) ? null : reader.GetInt64(8), reader.IsDBNull(9) ? null : reader.GetDecimal(9)));
                 if (reader.GetBoolean(7))
                     reset.Add(reader.GetInt64(0));
             }

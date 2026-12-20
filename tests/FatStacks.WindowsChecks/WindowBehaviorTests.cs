@@ -1,8 +1,11 @@
 using System.Windows;
+using System.Xml.Linq;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using FatStacks.Core.Connections;
 using FatStacks.Core.Contracts;
+using FatStacks.Core.Register;
 using FatStacks.Desktop;
 using FatStacks.Desktop.ViewModels;
 using FatStacks.Desktop.Views;
@@ -13,6 +16,85 @@ namespace FatStacks.WindowsChecks;
 [DoNotParallelize]
 public sealed class WindowBehaviorTests
 {
+    [TestMethod]
+    public void ApplicationImportsTheGridStylesUsedByTheDetailLayoutTest()
+    {
+        using var stream = typeof(WindowBehaviorTests).Assembly.GetManifestResourceStream("Desktop.App.xaml");
+        Assert.IsNotNull(stream);
+        XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        var imports = XDocument.Load(stream).Elements(wpf + "Application")
+            .Elements(wpf + "Application.Resources")
+            .Elements(wpf + "ResourceDictionary")
+            .Elements(wpf + "ResourceDictionary.MergedDictionaries")
+            .Elements(wpf + "ResourceDictionary");
+        Assert.IsTrue(imports.Any(item => (string?)item.Attribute("Source") == GridStyles));
+    }
+
+    private const string GridStyles = "Assets/DataGridStyles.xaml";
+
+    [STATestMethod]
+    [DataRow(1.0)]
+    [DataRow(1.5)]
+    public void EntryDetailRowFitsTheAccountButton(double scale)
+    {
+        // Lay out the production grid without starting the window or opening a book.
+        var window = new MainWindow { Connections = null!, Startup = null!, Sessions = null! };
+        var details = (DataGrid)window.FindName("EntryDetails");
+        ((Panel)details.Parent).Children.Remove(details);
+        details.Resources.MergedDictionaries.Add(window.Resources);
+        details.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/FatStacks.Desktop;component/" + GridStyles, UriKind.Relative)
+        });
+        details.FontFamily = window.FontFamily;
+        details.FontSize = window.FontSize;
+        var line = new EntryLine(1, 1, "Synthetic Bank:Checking", 25, 0, 0, null, null);
+        details.ItemsSource = new[] { line };
+        // The test measures one posting, so lay out all its cells in the host viewport.
+        details.EnableRowVirtualization = false;
+        details.EnableColumnVirtualization = false;
+
+        var host = new Window { Content = details, Width = 820, Height = 240, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            host.Show();
+            Pump();
+            var root = PresentationSource.FromVisual(details)?.RootVisual;
+            Assert.IsNotNull(root, "The detail grid needs a presentation source for layout.");
+            VisualTreeHelper.SetRootDpi(root, new DpiScale(scale, scale));
+            host.UpdateLayout();
+
+            var row = details.ItemContainerGenerator.ContainerFromIndex(0) as DataGridRow;
+            Assert.IsNotNull(row, "WPF did not realize the synthetic detail row.");
+            var content = details.Columns[0].GetCellContent(row);
+            Assert.IsNotNull(content, "WPF did not realize the account cell.");
+            Assert.AreEqual(1, VisualTreeHelper.GetChildrenCount(content), "The account cell template did not create its button.");
+            var button = (Button)VisualTreeHelper.GetChild(content, 0);
+            Assert.AreEqual(line.AccountName, button.Content);
+            Assert.IsTrue(button.Focusable && button.IsTabStop);
+
+            Assert.AreEqual("EntryDetailAccount", System.Windows.Automation.AutomationProperties.GetAutomationId(button));
+            Assert.AreEqual(line.AccountName, System.Windows.Automation.AutomationProperties.GetName(button));
+            var cell = content.Parent as DataGridCell;
+            Assert.IsNotNull(cell, "The account template must be hosted by a detail cell.");
+            Assert.AreSame(details.FindResource(typeof(DataGridCell)), cell.Style);
+            details.SelectedItem = line;
+            Pump();
+            Assert.IsTrue(cell.IsSelected);
+            var label = (TextBlock)button.Template.FindName("AccountLabel", button);
+            Assert.AreEqual(line.AccountName, label.Text);
+            Assert.AreEqual(((SolidColorBrush)cell.Foreground).Color, ((SolidColorBrush)label.Foreground).Color);
+            Assert.AreNotEqual(((SolidColorBrush)cell.Background).Color, ((SolidColorBrush)label.Foreground).Color);
+            Assert.AreEqual(scale, VisualTreeHelper.GetDpi(button).DpiScaleY);
+            Assert.IsGreaterThan(0, button.ActualWidth, "The account button must have a layout width.");
+            button.Measure(new Size(button.ActualWidth, double.PositiveInfinity));
+            var availableHeight = Math.Min(row.ActualHeight, cell.ActualHeight) - cell.Padding.Top - cell.Padding.Bottom;
+            Assert.IsLessThanOrEqualTo(availableHeight + 0.01, button.DesiredSize.Height,
+                $"At {scale:P0}, the account button needs {button.DesiredSize.Height:F2} DIPs and the cell provides {availableHeight:F2}.");
+        }
+        finally { host.Close(); }
+    }
+
     [STATestMethod]
     public void DeletePreviewUsesSummaryCardAndSeparateMoneyColumns()
     {
@@ -221,7 +303,7 @@ public sealed class WindowBehaviorTests
         });
         store.SaveAsync(new(1, [profile], profile.ProfileId)).GetAwaiter().GetResult();
         var connections = new PendingConnections();
-        var sessions = new BookSessionCoordinator(connections, store);
+        var sessions = new BookSessionCoordinator { Connections = connections, Profiles = store };
         var startup = new StartupViewModel { Store = store, Sessions = sessions };
         using var cancellation = new CancellationTokenSource();
         var open = startup.OpenLastAsync(cancellation.Token);
@@ -256,7 +338,7 @@ public sealed class WindowBehaviorTests
         });
         store.SaveAsync(new(1, [profile], profile.ProfileId)).GetAwaiter().GetResult();
         var connections = new PendingConnections();
-        var sessions = new BookSessionCoordinator(connections, store);
+        var sessions = new BookSessionCoordinator { Connections = connections, Profiles = store };
         var model = new ConnectionViewModel { Store = store, Connections = connections, Sessions = sessions, Setup = new FakeSetup(true) };
         var window = new MainWindow { Connections = model, Startup = new() { Store = store, Sessions = sessions }, Sessions = sessions };
         var closed = false;
@@ -505,7 +587,11 @@ public sealed class WindowBehaviorTests
             Store = store,
             Connections = connections,
             Setup = new FakeSetup(setupSucceeds),
-            Sessions = new(connections, store),
+            Sessions = new()
+            {
+                Connections = connections,
+                Profiles = store
+            },
             Server = "unused",
             Database = "Test"
         };

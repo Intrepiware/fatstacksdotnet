@@ -38,7 +38,7 @@ public sealed class RegisterDesktopTests
             """);
         using var desktop = new DesktopFixture();
         var profile = new ConnectionProfile(Guid.NewGuid(), "Scrolling", book.Settings);
-        Assert.IsTrue((await new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector())
+        Assert.IsTrue((await new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() }
             .SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();
         await desktop.WaitTextAsync("RegisterStatus", "120 transactions shown");
@@ -53,10 +53,9 @@ public sealed class RegisterDesktopTests
         var button = bottom.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
         var id = button.Current.AutomationId;
         ((SelectionItemPattern)bottom.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
-        var link = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink);
         for (var i = 0; i < 150; i++)
         {
-            if (desktop.Find("EntryDetails")?.FindFirst(TreeScope.Descendants, link) is not null &&
+            if (desktop.Find("EntryDetails")?.FindFirst(TreeScope.Descendants, DesktopFixture.DetailAccountButton) is not null &&
                 desktop.Find(id) is { } marker && !marker.Current.IsOffscreen &&
                 grid.Current.BoundingRectangle.Contains(marker.Current.BoundingRectangle))
                 return;
@@ -92,7 +91,7 @@ public sealed class RegisterDesktopTests
             """);
 
         using var desktop = new DesktopFixture();
-        var store = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var store = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         var profile = new ConnectionProfile(Guid.NewGuid(), "Register walkthrough", book.Settings);
         Assert.IsTrue((await store.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();
@@ -106,20 +105,20 @@ public sealed class RegisterDesktopTests
         var row = await desktop.WaitForDescendantAsync("RegisterGrid", new PropertyCondition(
             AutomationElement.ControlTypeProperty, ControlType.DataItem));
         ((SelectionItemPattern)row.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
-        var closedLink = await desktop.WaitForDetailLinkAsync("Closed counter");
+        var closedAccount = await desktop.WaitForDetailAccountAsync("Closed counter");
         var selectedEntry = (await desktop.WaitAsync("SelectedJournalEntry")).Current.Name;
         Assert.IsFalse(string.IsNullOrWhiteSpace(selectedEntry));
-        ((InvokePattern)closedLink.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        ((InvokePattern)closedAccount.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
 
         await desktop.WaitTextAsync("RegisterAccountTitle", "Closed counter");
         await desktop.WaitValueAsync("RegisterSearch", "");
         await desktop.WaitTextAsync("SelectedJournalEntry", selectedEntry);
-        await desktop.WaitForDetailLinkAsync("Closed counter");
+        await desktop.WaitForDetailAccountAsync("Closed counter");
         await book.ExecuteAsync("UPDATE dbo.Account SET Name = N'Renamed counter' WHERE Name = N'Closed counter';");
         await desktop.InvokeAsync("RefreshRegister");
         await desktop.WaitTextAsync("RegisterAccountTitle", "Renamed counter");
         await desktop.WaitTextAsync("SelectedJournalEntry", selectedEntry);
-        // The detail link reappears with the new name only if refresh restores the selected entry.
-        await desktop.WaitForDetailLinkAsync("Renamed counter");
+        // The account button reappears with the new name only if refresh restores the selected entry.
+        await desktop.WaitForDetailAccountAsync("Renamed counter");
     }
 }
