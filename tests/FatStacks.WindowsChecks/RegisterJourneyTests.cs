@@ -48,24 +48,33 @@ public sealed class RegisterJourneyTests
         var model = new AccountSetupViewModel { Session = first, Accounts = accounts };
         var load = model.LoadAsync();
         await sessions.DisconnectAsync(() => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
-        await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => load);
+        await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => load.WaitAsync(TimeSpan.FromSeconds(5)));
         Assert.IsTrue(accounts.ListToken.IsCancellationRequested);
         Assert.IsEmpty(model.Records);
     }
 
     [TestMethod]
-    public async Task AccountsCanCloseOnlyAfterTheSaveFinishes()
+    public async Task AccountsStayOpenUntilSuccessfulSaveRefreshesTheList()
     {
         var (_, first) = await OpenAsync();
         using var session = first;
-        var pending = new TaskCompletionSource<OperationResult<AccountRecord>>();
-        var accounts = new Accounts { PendingSave = pending.Task };
+        var accounts = new Accounts();
         var model = new AccountSetupViewModel { Session = session, Accounts = accounts };
         await model.LoadAsync();
+        model.Name = "New bank";
+        var refresh = new TaskCompletionSource<IReadOnlyList<AccountRecord>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        accounts.PendingList = refresh.Task;
+
         var save = model.SaveAsync();
+        Assert.IsNotNull(accounts.Saved);
+        Assert.IsFalse(save.IsCompleted);
+        Assert.IsTrue(model.Busy);
         Assert.IsFalse(model.CanClose);
-        pending.SetResult(OperationResult<AccountRecord>.Fail("Synthetic failure"));
-        Assert.IsFalse(await save);
+
+        accounts.PendingList = null;
+        refresh.SetResult(await accounts.ListAsync());
+        Assert.IsTrue(await save.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.AreEqual(accounts.Saved.AccountId, model.Selected?.AccountId);
         Assert.IsTrue(model.CanClose && model.Idle);
     }
 

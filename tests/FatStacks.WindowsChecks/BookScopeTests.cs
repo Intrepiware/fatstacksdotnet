@@ -11,6 +11,25 @@ namespace FatStacks.WindowsChecks;
 public sealed class BookScopeTests
 {
     [TestMethod]
+    public async Task AccountServiceIsSharedOnlyWithinItsBookScope()
+    {
+        var (sessions, first) = await RegisterJourneyTests.OpenAsync();
+        using var container = new ContainerBuilder().Build();
+        using var firstScope = container.BeginLifetimeScope(b => b.RegisterModule(new BookScopeModule(first)));
+        var accounts = firstScope.Resolve<IAccountService>();
+        Assert.AreSame(accounts, firstScope.Resolve<IAccountService>());
+
+        var result = await sessions.SwitchAsync(first.Profile with { ProfileId = Guid.NewGuid() },
+            () => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
+        Assert.IsTrue(result.IsSuccess);
+        using var second = result.Value!;
+        using var secondScope = container.BeginLifetimeScope(b => b.RegisterModule(new BookScopeModule(second)));
+        var nextAccounts = secondScope.Resolve<IAccountService>();
+        Assert.AreSame(nextAccounts, secondScope.Resolve<IAccountService>());
+        Assert.AreNotSame(accounts, nextAccounts);
+    }
+
+    [TestMethod]
     public async Task DetailReadsUseEachBooksAccountServiceAndCancelWithThatBook()
     {
         var (sessions, first) = await RegisterJourneyTests.OpenAsync();
@@ -30,7 +49,7 @@ public sealed class BookScopeTests
         },
             () => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
         Assert.IsTrue(result.IsSuccess);
-        await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => pending);
+        await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => pending.WaitAsync(TimeSpan.FromSeconds(5)));
 
         using var second = result.Value!;
         var nextAccounts = new RegisterJourneyTests.Accounts { PendingList = accounts.PendingList };
@@ -43,7 +62,7 @@ public sealed class BookScopeTests
         Assert.AreEqual(second.Reads.Token, nextAccounts.ListToken);
         Assert.IsFalse(nextRead.IsCompleted);
         await sessions.DisconnectAsync(() => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
-        await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => nextRead);
+        await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => nextRead.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
     [TestMethod]
@@ -66,7 +85,7 @@ public sealed class BookScopeTests
             var pending = editor.LoadAsync(dialog.Token);
             Assert.IsFalse(pending.IsCompleted);
             dialog.Cancel();
-            await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => pending);
+            await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => pending.WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.IsEmpty(editor.Accounts);
         }
         var next = await sessions.SwitchAsync(first.Profile with

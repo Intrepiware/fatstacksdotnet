@@ -60,6 +60,8 @@ public sealed class AccountSetupWindowTests
             pending.SetResult(OperationResult<AccountRecord>.Fail("Synthetic failure"));
             Pump();
             Assert.IsTrue(save.IsCompletedSuccessfully);
+            Assert.IsFalse(save.GetAwaiter().GetResult());
+            Assert.IsTrue(model.CanClose && model.Idle);
             ApplicationCommands.Close.Execute(null, window);
             Assert.IsFalse(window.IsVisible);
         }

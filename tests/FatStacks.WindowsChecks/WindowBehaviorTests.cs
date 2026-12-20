@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Xml.Linq;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -15,6 +16,22 @@ namespace FatStacks.WindowsChecks;
 [DoNotParallelize]
 public sealed class WindowBehaviorTests
 {
+    [TestMethod]
+    public void ApplicationImportsTheGridStylesUsedByTheDetailLayoutTest()
+    {
+        using var stream = typeof(WindowBehaviorTests).Assembly.GetManifestResourceStream("Desktop.App.xaml");
+        Assert.IsNotNull(stream);
+        XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        var imports = XDocument.Load(stream).Elements(wpf + "Application")
+            .Elements(wpf + "Application.Resources")
+            .Elements(wpf + "ResourceDictionary")
+            .Elements(wpf + "ResourceDictionary.MergedDictionaries")
+            .Elements(wpf + "ResourceDictionary");
+        Assert.IsTrue(imports.Any(item => (string?)item.Attribute("Source") == GridStyles));
+    }
+
+    private const string GridStyles = "Assets/DataGridStyles.xaml";
+
     [STATestMethod]
     [DataRow(1.0)]
     [DataRow(1.5)]
@@ -27,7 +44,7 @@ public sealed class WindowBehaviorTests
         details.Resources.MergedDictionaries.Add(window.Resources);
         details.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri("/FatStacks.Desktop;component/Assets/DataGridStyles.xaml", UriKind.Relative)
+            Source = new Uri("/FatStacks.Desktop;component/" + GridStyles, UriKind.Relative)
         });
         details.FontFamily = window.FontFamily;
         details.FontSize = window.FontSize;
