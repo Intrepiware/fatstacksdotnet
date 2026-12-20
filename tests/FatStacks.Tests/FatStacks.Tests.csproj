@@ -3,6 +3,8 @@
   <ItemGroup><ProjectReference Include="../../src/FatStacks.Core/FatStacks.Core.csproj" /><ProjectReference Include="../../src/FatStacks.Infrastructure/FatStacks.Infrastructure.csproj" /></ItemGroup>
   <ItemGroup>
     <PackageReference Include="Autofac" Version="9.3.4" />
+    <Compile Include="../../src/FatStacks.Desktop/Composition/ConnectionModule.cs" Link="Desktop/ConnectionModule.cs" />
+    <Compile Include="../../src/FatStacks.Desktop/ViewModels/StartupViewModel.cs" Link="Desktop/StartupViewModel.cs" />
     <Compile Include="../../src/FatStacks.Desktop/Composition/BookScopeModule.cs" Link="Desktop/BookScopeModule.cs" />
     <Compile Include="../../src/FatStacks.Desktop/ReconciliationStatusFormatter.cs" Link="Desktop/ReconciliationStatusFormatter.cs" />
     <Compile Include="../../src/FatStacks.Desktop/ViewModels/AsyncCommand.cs" Link="Desktop/AsyncCommand.cs" />

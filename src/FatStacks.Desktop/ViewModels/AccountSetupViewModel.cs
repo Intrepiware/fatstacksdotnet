@@ -192,6 +192,12 @@ public sealed class AccountSetupViewModel : ObservableObject
         }
     }
     public bool Idle => !Busy;
+    private bool canClose = true;
+    public bool CanClose
+    {
+        get => canClose;
+        private set => Set(ref canClose, value);
+    }
     public void New()
     {
         Selected = null;
@@ -207,23 +213,26 @@ public sealed class AccountSetupViewModel : ObservableObject
         Close = value?.CloseDate?.ToDateTime(TimeOnly.MinValue);
         Changed(nameof(CanChangeType));
     }
-    public async Task LoadAsync()
+    public async Task LoadAsync(CancellationToken dialog = default)
     {
         if (Busy)
             return;
+        using var read = CancellationTokenSource.CreateLinkedTokenSource(dialog, Session.Reads.Token);
         Busy = true;
         try
         {
             New();
-            await ReadAccountsAsync();
+            await ReadAccountsAsync(read.Token);
             RebuildBrowser();
         }
         finally { Busy = false; }
     }
 
-    private async Task ReadAccountsAsync()
+    private async Task ReadAccountsAsync(CancellationToken token)
     {
-        Records = await Accounts.ListAsync(Session.Reads.Token);
+        var records = await Accounts.ListAsync(token);
+        token.ThrowIfCancellationRequested();
+        Records = records;
         Parents = [new(null, "(No parent)"), .. Records
             .Select(x => new ParentChoice(x.AccountId, AccountCatalog.Path(x, Records)))
             .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
@@ -235,6 +244,7 @@ public sealed class AccountSetupViewModel : ObservableObject
     {
         if (Busy)
             return false;
+        CanClose = false;
         Busy = true;
         try
         {
@@ -245,7 +255,7 @@ public sealed class AccountSetupViewModel : ObservableObject
                 return false;
             try
             {
-                await ReadAccountsAsync();
+                await ReadAccountsAsync(Session.Reads.Token);
                 New();
                 RebuildBrowser();
                 Selected = Records.Single(x => x.AccountId == result.Value!.AccountId);
@@ -266,6 +276,10 @@ public sealed class AccountSetupViewModel : ObservableObject
             Status = "The book is disconnecting.";
             return false;
         }
-        finally { Busy = false; }
+        finally
+        {
+            Busy = false;
+            CanClose = true;
+        }
     }
 }

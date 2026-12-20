@@ -491,3 +491,6 @@ TestResults/
 artifacts/
 
 /.credentials/
+
+# Versioned release guidance and redistribution notices
+!/docs/releases/

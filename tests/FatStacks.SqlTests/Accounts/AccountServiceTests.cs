@@ -54,6 +54,6 @@ public sealed class AccountServiceTests
         Assert.IsFalse((await service.SaveAsync(new(bank.AccountId, null, "Renamed", 1, 5, bank.OpenDate, new(2026, 11, 17)))).IsSuccess);
         Assert.IsFalse((await service.SaveAsync(new(bank.AccountId, null, "Renamed", 1, 5, new(2026, 11, 18), null))).IsSuccess);
         Assert.IsTrue((await service.SaveAsync(new(bank.AccountId, null, "Renamed", 1, 5, bank.OpenDate, new(2026, 11, 18)))).IsSuccess);
-        Assert.AreEqual(25m, (await new FatStacks.Infrastructure.Register.RegisterService { Database = new(fixture.Settings), Procedures = new() { Database = new(fixture.Settings) } }.BalancesAsync(new(2026, 11, 18)))[bank.AccountId]);
+        Assert.AreEqual(25m, (await fixture.Register().BalancesAsync(new(2026, 11, 18)))[bank.AccountId]);
     }
 }

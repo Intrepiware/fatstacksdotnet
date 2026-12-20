@@ -1,6 +1,5 @@
 using FatStacks.Infrastructure.Persistence;
 using FatStacks.Infrastructure.Persistence.Entities;
-using FatStacks.Infrastructure.Register;
 using FatStacks.SqlTests.Fixtures;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace FatStacks.SqlTests.Register;
@@ -34,7 +33,7 @@ public sealed class RegisterTests
             END;
             CLOSE seedRows; DEALLOCATE seedRows;
             """);
-        var service = new RegisterService { Database = new(fixture.Settings), Procedures = new() { Database = new(fixture.Settings) } };
+        var service = fixture.Register();
         var result = await service.ReadAsync(1, new(2026, 11, 21), "");
         Assert.HasCount(3, result.Rows);
         Assert.AreEqual(75m, result.CurrentBalance);
@@ -120,7 +119,7 @@ public sealed class RegisterTests
             await Entry(new(2026, 11, 19), "Future", (bank, 100, 0), (equity.AccountId, 0, 100));
             await transaction.CommitAsync();
         }
-        var service = new RegisterService { Database = database, Procedures = new() { Database = database } };
+        var service = fixture.Register();
         var all = await service.ReadAsync(bank, new(2026, 11, 18), "");
         Assert.AreEqual(199999974.98m, all.CurrentBalance);
         Assert.AreEqual(3, all.Rows.Count);

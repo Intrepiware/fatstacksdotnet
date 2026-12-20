@@ -1,3 +1,5 @@
+using Autofac;
+using FatStacks.Desktop.Composition;
 using FatStacks.Core.Connections;
 using FatStacks.Core.Contracts;
 using FatStacks.Infrastructure.Configuration;
@@ -15,8 +17,22 @@ public sealed class ProfileTests
         if (Directory.Exists(folder))
             Directory.Delete(folder, true);
     }
-    private ProfileStore Store(ISecretProtector? protector = null) => new(Path.Combine(folder, "profiles.json"), protector ?? new TestProtector());
+    private ProfileStore Store(ISecretProtector? protector = null) => new(Path.Combine(folder, "profiles.json")) { Protector = protector ?? new TestProtector() };
     private static ConnectionProfile Profile(string name = "Personal") => new(Guid.NewGuid(), name, new() { ConnectionString = "Server=test;Password=private-sentinel" });
+    [TestMethod]
+    public async Task ApplicationProfileStoreUsesTheRegisteredProtectorAndPath()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterModule(new ConnectionModule(Path.Combine(folder, "profiles.json")));
+        builder.RegisterInstance(new TestProtector()).As<ISecretProtector>();
+        using var container = builder.Build();
+        var store = container.Resolve<IProfileStore>();
+        Assert.AreSame(store, container.Resolve<IProfileStore>());
+        var profile = Profile();
+        Assert.IsTrue((await store.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
+        Assert.AreEqual(profile.ProfileId, (await Store().LoadAsync()).Value!.LastSuccessfulProfileId);
+    }
+
     [TestMethod]
     public async Task MissingConfigurationIsFirstUse()
     {

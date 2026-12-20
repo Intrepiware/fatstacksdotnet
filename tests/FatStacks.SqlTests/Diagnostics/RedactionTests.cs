@@ -24,8 +24,11 @@ public sealed class RedactionTests
         try
         {
             var service = new AccountService { Database = new(fixture.Settings) };
-            var write = await service.SaveAsync(new(null, null, financial, 1, 1, new(2000,1,1), null));
-            var open = await new ConnectionService { Transport = new() }.TestAsync(new() { ConnectionString = $"Unknown{financial}=1;Password={secret}" });
+            var write = await service.SaveAsync(new(null, null, financial, 1, 1, new(2000, 1, 1), null));
+            var open = await new ConnectionService { Transport = new() }.TestAsync(new()
+            {
+                ConnectionString = $"Unknown{financial}=1;Password={secret}"
+            });
             Assert.IsFalse(write.IsSuccess);
             Assert.IsFalse(open.IsSuccess);
             listener.Flush();

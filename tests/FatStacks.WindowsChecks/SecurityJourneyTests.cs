@@ -26,7 +26,7 @@ public sealed class SecurityJourneyTests
             """);
         using var desktop = new DesktopFixture();
         var profile = new ConnectionProfile(Guid.NewGuid(), "Holdings journey", book.Settings);
-        var profiles = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var profiles = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         Assert.IsTrue((await profiles.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();
         await desktop.WaitEnabledAsync("BookMenu");

@@ -334,3 +334,19 @@ R09, R10, R12, R13, and R14 address performance, usability, recovery, and accept
 The implementation plan must address each finding. For a deferred finding, record the reason
 and remaining risk. These findings do not imply that all source behavior is defective or
 needs replacement.
+
+## Phase 8 disposition
+
+The [plan](plan.md#source-review-disposition) maps all fourteen findings. The
+[acceptance report](validation/acceptance.md) distinguishes current execution and earlier
+Windows records.
+
+| Findings | Disposition |
+|---|---|
+| R01–R02 | Core services and explicit accounting records separate desktop controls from SQL. The file parser stays outside the SQL application. |
+| R03–R04 | Session and draft-switch cases exercise book ownership. Procedure tests verify atomic saves, stale versions and rollback. |
+| R05–R08 | Ordered state pairs, catalog mappings, independent quantity precision, book-local dates and holding transfers have regression coverage. |
+| R09 | SQL computes balances before filtering. The owner's per-posting benchmark met the target with full history. |
+| R10–R11, R13 | Typed errors, protection failures, redaction and transport warnings have automated coverage. Live plaintext negotiation retains the documented endpoint limitation. |
+| R12 | Partial. Keyboard and automation coverage exists. Remaining comparisons and individual screen-reader observations need an interactive Windows desktop. Clipping or missing spoken names could still escape detection. |
+| R14 | Build, portable and SQL execution are recorded. The packaged Windows run and a current full Windows suite remain open. |

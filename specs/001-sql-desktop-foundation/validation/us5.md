@@ -40,9 +40,14 @@ The portable composition test resolved the settings, security and holding view m
 
 Real SQL opening amendments verified both cases. Moving the investment posting reset only that line and preserved the Reconciling Equity offset. Changing the carrying amount reset both reconciled postings. The returned reset IDs matched the affected persisted line IDs.
 
-The revised Windows journeys compiled. The Linux host could not start the WPF runtime. The previously recorded US5 and T134 passes predate these changes. Run the following against the current build on an interactive Windows desktop with the SQL test fixture configured.
+The revised Windows journeys compiled. The Linux host could not start the WPF runtime. The previously recorded US5 and T134 passes predate these changes. The owner ran the focused journeys against the current Windows build:
 
 ```powershell
 dotnet build FatStacks.slnx
 dotnet test --project tests/FatStacks.WindowsChecks/FatStacks.WindowsChecks.csproj --no-build --filter "FullyQualifiedName~DraftSwitchJourneyTests|FullyQualifiedName~HoldingEditorTests"
 ```
+
+The solution build succeeded. The focused Windows run passed all 8 cases, with 0 failures and
+0 skips; duration was 56.757 seconds. Draft switching covered Save, Discard, Cancel, and failed
+Save. Holding editor coverage exercised date input, account and carrying-amount amendments,
+warning reversion, and reset IDs matching the generated notice.

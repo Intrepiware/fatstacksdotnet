@@ -8,13 +8,43 @@ namespace FatStacks.Desktop.Views;
 public partial class AccountSetupWindow : Window
 {
     private readonly AccountSetupViewModel model;
+    private readonly CancellationTokenSource initialRead = new();
     public AccountSetupWindow(AccountSetupViewModel model)
     {
         InitializeComponent();
         this.model = model;
         DataContext = model;
-        Loaded += async (_, _) => { try { await model.LoadAsync(); } catch (OperationCanceledException) { Close(); } catch (Microsoft.Data.SqlClient.SqlException ex) { DatabaseErrors.TraceFailure("AccountLoad", ex); MessageBox.Show(this, "Accounts could not be loaded. Check the connection."); Close(); } };
+        Loaded += LoadAccounts;
+        Closed += (_, _) =>
+        {
+            DataContext = null;
+            initialRead.Cancel();
+            initialRead.Dispose();
+        };
     }
+
+    private async void LoadAccounts(object sender, RoutedEventArgs e)
+    {
+        var token = initialRead.Token;
+        try
+        {
+            await model.LoadAsync(token);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!token.IsCancellationRequested)
+                Close();
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex)
+        {
+            if (token.IsCancellationRequested)
+                return;
+            DatabaseErrors.TraceFailure("AccountLoad", ex);
+            MessageBox.Show(this, "Accounts could not be loaded. Check the connection.");
+            Close();
+        }
+    }
+
     private void AccountSetupPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.F || Keyboard.Modifiers != ModifierKeys.Control)
@@ -39,7 +69,7 @@ public partial class AccountSetupWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (model.Busy)
+        if (!model.CanClose)
             e.Cancel = true;
     }
 }

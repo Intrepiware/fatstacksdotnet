@@ -6,6 +6,10 @@ namespace FatStacks.Infrastructure.Register;
 
 public sealed class RegisterService : IRegisterService
 {
+    public required IAccountService Accounts
+    {
+        private get; init;
+    }
     public required BookDatabase Database
     {
         private get; init;
@@ -23,7 +27,7 @@ public sealed class RegisterService : IRegisterService
     public async Task<IReadOnlyList<EntryLine>> DetailsAsync(long entryId, CancellationToken ct = default)
     {
         await using var db = Database.CreateContext();
-        var accounts = await new FatStacks.Infrastructure.Accounts.AccountService { Database = Database }.ListAsync(ct);
+        var accounts = await Accounts.ListAsync(ct);
         var lines = await (from line in db.JournalEntryLines.AsNoTracking()
                            join security in db.Securities on line.SecurityId equals security.SecurityId into definitions
                            from security in definitions.DefaultIfEmpty()

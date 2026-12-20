@@ -1,4 +1,6 @@
 using Autofac;
+using FatStacks.Core.Accounts;
+using FatStacks.Core.Register;
 using FatStacks.Core.Connections;
 using FatStacks.Desktop.Composition;
 using FatStacks.Desktop.ViewModels;
@@ -8,6 +10,42 @@ namespace FatStacks.WindowsChecks;
 [TestClass]
 public sealed class BookScopeTests
 {
+    [TestMethod]
+    public async Task DetailReadsUseEachBooksAccountServiceAndCancelWithThatBook()
+    {
+        var (sessions, first) = await RegisterJourneyTests.OpenAsync();
+        using var container = new ContainerBuilder().Build();
+        var accounts = new RegisterJourneyTests.Accounts { PendingList = new TaskCompletionSource<IReadOnlyList<AccountRecord>>().Task };
+        using var firstScope = container.BeginLifetimeScope(builder =>
+        {
+            builder.RegisterModule(new BookScopeModule(first));
+            builder.RegisterInstance(accounts).As<IAccountService>();
+        });
+        var register = firstScope.Resolve<IRegisterService>();
+        var pending = register.DetailsAsync(1, first.Reads.Token);
+        Assert.AreEqual(first.Reads.Token, accounts.ListToken);
+        var result = await sessions.SwitchAsync(first.Profile with
+        {
+            ProfileId = Guid.NewGuid()
+        },
+            () => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
+        Assert.IsTrue(result.IsSuccess);
+        await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => pending);
+
+        using var second = result.Value!;
+        var nextAccounts = new RegisterJourneyTests.Accounts { PendingList = accounts.PendingList };
+        using var secondScope = container.BeginLifetimeScope(builder =>
+        {
+            builder.RegisterModule(new BookScopeModule(second));
+            builder.RegisterInstance(nextAccounts).As<IAccountService>();
+        });
+        var nextRead = secondScope.Resolve<IRegisterService>().DetailsAsync(1, second.Reads.Token);
+        Assert.AreEqual(second.Reads.Token, nextAccounts.ListToken);
+        Assert.IsFalse(nextRead.IsCompleted);
+        await sessions.DisconnectAsync(() => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
+        await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => nextRead);
+    }
+
     [TestMethod]
     public async Task HoldingReadsCancelOnCloseAndNextScopeUsesNewBook()
     {
@@ -31,7 +69,10 @@ public sealed class BookScopeTests
             await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => pending);
             Assert.IsEmpty(editor.Accounts);
         }
-        var next = await sessions.SwitchAsync(first.Profile with { ProfileId = Guid.NewGuid() },
+        var next = await sessions.SwitchAsync(first.Profile with
+        {
+            ProfileId = Guid.NewGuid()
+        },
             () => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
         Assert.IsTrue(next.IsSuccess);
         using var second = container.BeginLifetimeScope(b => b.RegisterModule(new BookScopeModule(next.Value!)));

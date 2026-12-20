@@ -12,8 +12,14 @@ namespace FatStacks.Desktop.ViewModels;
 
 public sealed class BookSettingsViewModel
 {
-    public required BookSettingsService Service { private get; init; }
-    public required BookSession Session { private get; init; }
+    public required BookSettingsService Service
+    {
+        private get; init;
+    }
+    public required BookSession Session
+    {
+        private get; init;
+    }
     public CancellationToken SessionReads => Session.Reads.Token;
     public Task<BookSettings> LoadAsync(CancellationToken ct) => Service.LoadAsync(ct);
     public async Task<OperationResult<bool>> SaveAsync(string name, string currency, string zone)
@@ -28,8 +34,14 @@ public sealed class BookSettingsViewModel
 
 public sealed class SecuritySetupViewModel
 {
-    public required SecurityService Service { private get; init; }
-    public required BookSession Session { private get; init; }
+    public required SecurityService Service
+    {
+        private get; init;
+    }
+    public required BookSession Session
+    {
+        private get; init;
+    }
     public CancellationToken SessionReads => Session.Reads.Token;
     public Task<List<SecurityEntity>> ListAsync(CancellationToken ct) => Service.ListAsync(ct);
     public async Task<OperationResult<long>> SaveAsync(long? id, string symbol, string name, byte precision)
@@ -41,12 +53,30 @@ public sealed class SecuritySetupViewModel
 
 public sealed class HoldingEntryViewModel
 {
-    public required HoldingService Service { private get; init; }
-    public required SecurityService Definitions { private get; init; }
-    public required HoldingQuery HoldingQuery { private get; init; }
-    public required IAccountService AccountService { private get; init; }
-    public required BookSession Session { private get; init; }
-    public required BookCalendar Calendar { private get; init; }
+    public required HoldingService Service
+    {
+        private get; init;
+    }
+    public required SecurityService Definitions
+    {
+        private get; init;
+    }
+    public required HoldingQuery HoldingQuery
+    {
+        private get; init;
+    }
+    public required IAccountService AccountService
+    {
+        private get; init;
+    }
+    public required BookSession Session
+    {
+        private get; init;
+    }
+    public required BookCalendar Calendar
+    {
+        private get; init;
+    }
     public CancellationToken SessionReads => Session.Reads.Token;
     public string Currency => Session.Book.CurrencyCode;
     public DateOnly Today => Calendar.Today;
@@ -77,7 +107,8 @@ public sealed class HoldingEntryViewModel
     }
     public static string ResetWarning(JournalRequest? original, long? debit, long? credit, string amount)
     {
-        if (original is null) return "";
+        if (original is null)
+            return "";
         var hasAmount = JournalAmountInput.TryParse(amount, out var money) && money > 0;
         var affected = original.Lines.Where(line =>
         {

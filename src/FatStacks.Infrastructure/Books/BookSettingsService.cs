@@ -9,7 +9,10 @@ public record BookSettings(string Name, string Currency, string TimeZone, bool L
 
 public sealed class BookSettingsService
 {
-    public required BookDatabase Database { private get; init; }
+    public required BookDatabase Database
+    {
+        private get; init;
+    }
     public async Task<BookSettings> LoadAsync(CancellationToken ct = default)
     {
         await using var db = Database.CreateContext();

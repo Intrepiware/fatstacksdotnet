@@ -3,7 +3,8 @@
 ## Scope and status
 
 Setup, shared schema, and the US1 connection workflow are implemented. US2–US5 remain planned.
-T018 remains open for the full transport matrix. The user has now supplied a successful
+T018 retains its broader session-test obligations; the available live transport verification is
+closed under T146 with the plaintext-endpoint limitation recorded below. The user supplied a successful
 WindowsChecks run: 33 passed, zero failed/skipped. See the current execution evidence below;
 earlier sections retain the historical Linux-runner limitations.
 
@@ -294,4 +295,12 @@ The Linux run used three disposable SQL Server 2022 endpoints. One presented a c
 | Expired certificate | Both rejected initial certificate validation, then connected with encryption and the certificate-trust warning. | SQL authentication error preserved |
 | Server explicitly reporting encryption unsupported | Both cases skipped. No dedicated plaintext endpoint was configured. | Skipped |
 
-The focused matrix passed nine cases and skipped three. It checked the session encryption reported by SQL Server and the warning returned for display. The Windows banner dismissal has separate coverage in WindowBehaviorTests. T146 still requires the three plaintext cases. Disabling force encryption on a TLS-capable SQL Server does not meet that fixture condition.
+The focused matrix passed nine live endpoint cases and skipped the three plaintext cases because
+no endpoint explicitly reporting encryption unsupported was available. The 14 deterministic
+TransportPolicyTests cover the synthetic encryption-unsupported fallback and its ordering with
+certificate failures, while the live trusted-TLS, self-signed, and expired-certificate endpoints
+verify actual session encryption, warnings, and preserved login failures. The Windows banner
+dismissal has separate coverage in WindowBehaviorTests. T146 is closed with the live plaintext
+negotiation retained as an explicit, accepted verification limitation; no manual endpoint test
+is pending. Disabling force encryption on a TLS-capable SQL Server does not meet that fixture
+condition. The earlier T077 and T114 transport follow-ups are superseded by T146.

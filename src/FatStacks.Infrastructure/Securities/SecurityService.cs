@@ -8,7 +8,10 @@ namespace FatStacks.Infrastructure.Securities;
 
 public sealed class SecurityService
 {
-    public required BookDatabase Database { private get; init; }
+    public required BookDatabase Database
+    {
+        private get; init;
+    }
     public async Task<List<SecurityEntity>> ListAsync(CancellationToken ct = default)
     {
         await using var db = Database.CreateContext();

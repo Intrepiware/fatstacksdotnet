@@ -1,5 +1,38 @@
 # Decisions Ledger: Fat Stacks.NET — SQL Desktop Foundation
 
+## 2026-12-19 20:44:46 -06:00: Approve Phase 1 for release
+
+**Files Updated:** validation/acceptance.md, tasks.md, decisions-ledger.md
+
+The owner approved Fat Stacks.NET 1.0.0 for Windows x64 with the
+[documented limitations and deferrals](validation/acceptance.md). The packaged
+walkthrough and focused Windows runs complete the agreed release checks.
+T155 and T158 close the earlier acceptance and packaging tasks. Deferred parity
+checks and skipped transport cases retain their recorded status.
+
+---
+
+## 2026-12-19 20:43:11 -06:00: Complete focused Windows verification
+
+**Files Updated:** tasks.md, validation/acceptance.md
+
+The owner reported 39 passing register, account and reconciliation cases and three
+passing journal tests. Recommend the candidate for owner review. Keep T153 partial
+under the existing visual and accessibility deferrals. The two focused runs do not
+replace the historical full-suite result.
+
+---
+
+## 2026-12-19 20:36:54 -06:00: Accept the packaged manual walkthrough
+
+**Files Updated:** tasks.md, validation/manual-tests-essential.md, validation/acceptance.md, validation/ui-parity.md
+
+The owner confirmed C01–C04 passed, closing T154 and T158 and the visual and navigation
+checks for T157. Keep release acceptance open for Windows automation and final evidence
+review. The existing manual deferrals stand.
+
+---
+
 ## 2026-11-24 12:00:00 -06:00: Backport journal editor footing, row-tracking, and inline validation design from mock-up
 
 **Files Updated:** [spec.md](spec.md), [contracts/desktop-ui.md](contracts/desktop-ui.md),
@@ -627,3 +660,24 @@ and amber reconciliation-reset markers in the WPF editor. Reused the existing Co
 rules and retained SQL behavior. Added portable behavior cases and a Windows layout/accessibility
 regression. Implementation was restricted to US3. Windows acceptance and SQL fixture execution
 remain unverified; see the Phase 15 section in validation/us3.md.
+
+## 2026-12-19 — Phase 8 Windows candidate
+
+Keep 1.0.0 from the SDK-generated manifest as the candidate version with schema 2.
+The framework-dependent win-x64 package uses the .NET 10 Desktop Runtime and grate 2.3.0.
+The package upgraded a disposable version 1 schema and a repeat deployment retained version 2.
+The NuGet audit found no known vulnerable packages in the restored solution. Package notices
+are bundled. See [release guidance](../../docs/releases/phase-1.md) and
+[acceptance evidence](validation/acceptance.md).
+
+Carry forward the owner's Run 4 timings and completed manual smoke checks. Leave final
+acceptance open until the current Windows journeys, packaged startup, guided first-book run
+and outstanding comparisons have evidence or the applicable scope is explicitly revised.
+The earlier plaintext endpoint limitation remains recorded separately.
+
+## Phase 24 — hold release
+
+Retain Run 4, T146 and the US3 owner closeout. The revised selection colors and account
+read cancellation require interactive Windows checks. Earlier package launch evidence
+does not cover this candidate. Keep acceptance open for the [remaining checks](validation/acceptance.md),
+including the owner’s first-book walkthrough and packaged restart.

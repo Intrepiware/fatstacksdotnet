@@ -45,10 +45,13 @@ public class HoldingEditorTests
         window.Show();
         PumpUntil(() => window.IsLoaded);
         window.Close();
-        var next = sessions.SwitchAsync(session.Profile with { ProfileId = Guid.NewGuid() },
+        var next = sessions.SwitchAsync(session.Profile with
+        {
+            ProfileId = Guid.NewGuid()
+        },
             () => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true)).GetAwaiter().GetResult();
         Assert.IsTrue(next.IsSuccess);
-        pending.SetResult([new(1,1,null,"Old account",6,3,new(2020,1,1),null)]);
+        pending.SetResult([new(1, 1, null, "Old account", 6, 3, new(2020, 1, 1), null)]);
         System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { },
             System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         Assert.IsEmpty(model.Accounts);
@@ -84,7 +87,7 @@ public class HoldingEditorTests
             {
                 var repository = scope.Resolve<StoredProcedureRepository>();
                 var result = Task.Run(() => repository.SaveAsync(new(1, null, null, model.Today, null, null, "", 1,
-                    [new(null,null,1,1,100,0,"USD",2,1,1), new(null,null,2,2,0,100,"USD",1)], []))).GetAwaiter().GetResult();
+                    [new(null, null, 1, 1, 100, 0, "USD", 2, 1, 1), new(null, null, 2, 2, 0, 100, "USD", 1)], []))).GetAwaiter().GetResult();
                 Assert.IsTrue(result.IsSuccess, result.Message);
                 original = result.Value!.Entry;
             }
@@ -118,14 +121,18 @@ public class HoldingEditorTests
                     if (amend)
                     {
                         var warning = (TextBlock)window.FindName("ResetWarning");
-                        if (changeAccount) account.SelectedValue = 3L;
-                        else amount.Text = "120";
+                        if (changeAccount)
+                            account.SelectedValue = 3L;
+                        else
+                            amount.Text = "120";
                         StringAssert.Contains(warning.Text, changeAccount ? "posting 1 " : "postings 1, 2 ");
                         account.SelectedValue = 1L;
                         amount.Text = "100";
                         Assert.AreEqual("", warning.Text);
-                        if (changeAccount) account.SelectedValue = 3L;
-                        else amount.Text = "120";
+                        if (changeAccount)
+                            account.SelectedValue = 3L;
+                        else
+                            amount.Text = "120";
                     }
                     save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     PumpUntil(() => !window.IsVisible);
@@ -137,13 +144,16 @@ public class HoldingEditorTests
                         input.Focus();
                         var composition = new TextComposition(InputManager.Current, input, text);
                         input.RaiseEvent(new TextCompositionEventArgs(Keyboard.PrimaryDevice, composition)
-                            { RoutedEvent = TextCompositionManager.PreviewTextInputEvent });
+                        {
+                            RoutedEvent = TextCompositionManager.PreviewTextInputEvent
+                        });
                     }
                 }
                 catch (Exception ex) { failure = ex; window.Close(); }
             };
             var confirmed = window.ShowDialog();
-            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            if (failure is not null)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
             Assert.IsTrue(confirmed);
             Assert.IsNotNull(model.Saved);
             if (original is not null)

@@ -2,7 +2,10 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using FatStacks.Core.Connections;
+using FatStacks.Infrastructure.Accounts;
 using FatStacks.Infrastructure.Connections;
+using FatStacks.Infrastructure.Persistence;
+using FatStacks.Infrastructure.Register;
 using Microsoft.Data.SqlClient;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace FatStacks.SqlTests.Fixtures;
@@ -114,7 +117,30 @@ public sealed class BookDatabaseFixture : IAsyncDisposable
             return null!;
         }
     }
-    public DatabaseSetup Setup() => new() { Transport = new(), ScriptDirectory = Path.Combine(RepositoryRoot(), "database") };
+    public DatabaseSetup Setup()
+    {
+        var transport = new SqlTransport();
+        return new()
+        {
+            Transport = transport,
+            Connections = new ConnectionService { Transport = transport },
+            ScriptDirectory = Path.Combine(RepositoryRoot(), "database")
+        };
+    }
+
+    public RegisterService Register()
+    {
+        var database = new BookDatabase(Settings);
+        return new()
+        {
+            Database = database,
+            Accounts = new AccountService { Database = database },
+            Procedures = new()
+            {
+                Database = database
+            }
+        };
+    }
     public async Task InitializeAsync(string currency = "USD")
     {
         var result = await Setup().InitializeAsync(Settings, new("Synthetic test book", currency, "UTC"));

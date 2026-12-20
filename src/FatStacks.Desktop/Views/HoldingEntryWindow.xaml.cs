@@ -69,7 +69,8 @@ public partial class HoldingEntryWindow : Window
     }
     private async void SaveForm(object sender, RoutedEventArgs e)
     {
-        if (await SaveDraftAsync()) DialogResult = true;
+        if (await SaveDraftAsync())
+            DialogResult = true;
     }
     private async Task<bool> SaveDraftAsync()
     {
@@ -111,7 +112,8 @@ public partial class HoldingEntryWindow : Window
         Feedback.Text = "Enter a valid date or press T for today.";
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (rejectedDate != e.Text) return;
+            if (rejectedDate != e.Text)
+                return;
             if (Date.Template.FindName("PART_TextBox", Date) is DatePickerTextBox input)
                 input.Text = e.Text;
             rejectedDate = null;
@@ -120,7 +122,8 @@ public partial class HoldingEntryWindow : Window
     private void DateShortcut(object sender, TextCompositionEventArgs e)
     {
         if (e.Text.Length != 1 || e.Text[0] is not ('t' or 'T' or '+' or '-') ||
-            (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) != 0) return;
+            (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) != 0)
+            return;
         e.Handled = true;
         if (!JournalDateInput.TryShortcut(e.Text[0], rejectedDate ?? DisplayedDate, model.Today, out var day, out var error))
         {

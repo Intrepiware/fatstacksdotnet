@@ -10,7 +10,10 @@ Use Windows 11 x64, the .NET SDK pinned in global.json, and SQL Server 2022 or l
 Studio users need the .NET desktop development workload. Install the .NET 10 desktop runtime
 to run a framework-dependent build without the SDK.
 
-From the repository root:
+For a packaged build, follow the [Windows installation and upgrade guide](docs/releases/phase-1.md).
+The [acceptance report](specs/001-sql-desktop-foundation/validation/acceptance.md) lists outstanding Windows checks.
+
+From the repository root, with Git on PATH for the SQL definition tests, run the following commands.
 
 ```powershell
 dotnet tool restore
@@ -45,6 +48,23 @@ The application expects stored schema version 2. Existing version 1 books requir
 fatal to that connection attempt. The connection dialog remains available. Opening never
 initializes or upgrades a schema. Use explicit maintenance for later schema changes.
 
+### Verify the first entry in a synthetic book
+
+Before launching, use a fresh PowerShell session and isolate settings for the entire exercise.
+
+```powershell
+$folder = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+$env:FATSTACKS_PROFILE_PATH = Join-Path $folder.FullName 'profiles.json'
+```
+
+Follow [Prepare a book](#prepare-a-book) with an empty synthetic database and USD.
+In Accounts, create Bank (Assets) and Equity (Equity) with opening dates on or before
+the entry date. From Bank, create a new journal entry. Debit Bank 1,000.00 and credit
+Equity 1,000.00. Save once. Close and reopen the app from the same shell. Check both
+lines in the saved entry and balances of USD +1,000.00 and USD -1,000.00 respectively.
+For the second database and restart checks, follow the
+[quickstart](specs/001-sql-desktop-foundation/quickstart.md#initialize-and-open-two-books).
+
 ## Profiles and connection behavior
 
 Profiles live in `%LOCALAPPDATA%/FatStacks/profiles.json`. Windows DPAPI protects each complete
@@ -56,9 +76,9 @@ before it can be replaced.
 
 A successful Open remembers the profile ID. Test and failed switches do not change that
 preference. Renaming preserves IDs. Removing a profile changes local settings only; disconnect
-it first. Switching clears prior session state and cancels obsolete reads. Future writers must
-capture the active BookSession and hold its BeginWrite lease until their database work finishes.
-US1 has no editor, so it has no unsaved journal drafts to resolve yet.
+it first. Switching clears prior session state and cancels obsolete reads. Resolve unsaved edits
+with Save, Discard or Cancel. A failed save keeps the draft in its original book.
+Wait for outstanding writes to finish before switching.
 
 TLS is preferred. Self-signed/expired certificate trust and plaintext connections produce visible
 non-blocking warnings. An unverified certificate does not authenticate the server. Authentication
@@ -71,5 +91,5 @@ See [docs/testing.md](docs/testing.md), [database/README.md](database/README.md)
 variables or ignored local files. Do not put passwords in commands, source, or logs.
 
 The application does not manage backups, storage encryption, or automatic migration recovery.
-Operators may manage their own backups. Release-specific migrations must document compatibility
-and recovery effects. New databases are the current supported starting point.
+Operators may manage their own backups. Use the release guide
+for version-specific compatibility and recovery instructions.

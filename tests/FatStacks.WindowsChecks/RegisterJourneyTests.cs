@@ -12,6 +12,64 @@ namespace FatStacks.WindowsChecks;
 public sealed class RegisterJourneyTests
 {
     [TestMethod]
+    public async Task ClosingAccountsDiscardsLateResultsAfterSwitchingBooks()
+    {
+        var (sessions, first) = await OpenAsync();
+        var late = new TaskCompletionSource<IReadOnlyList<AccountRecord>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var accounts = new Accounts { PendingList = late.Task, IgnoreCancellation = true };
+        var model = new AccountSetupViewModel { Session = first, Accounts = accounts };
+        using var dialog = new CancellationTokenSource();
+        var load = model.LoadAsync(dialog.Token);
+        Assert.IsTrue(model.Busy && model.CanClose);
+        dialog.Cancel();
+        Assert.IsTrue(accounts.ListToken.IsCancellationRequested);
+        Assert.IsFalse(first.Reads.IsCancellationRequested);
+        var next = await sessions.SwitchAsync(first.Profile with
+        {
+            ProfileId = Guid.NewGuid()
+        },
+            () => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
+        Assert.IsTrue(next.IsSuccess);
+        using var second = next.Value!;
+        late.SetResult(await new Accounts().ListAsync());
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => load);
+        Assert.IsEmpty(model.Records);
+        Assert.IsEmpty(model.VisibleAccounts);
+        var current = new AccountSetupViewModel { Session = second, Accounts = new Accounts() };
+        await current.LoadAsync();
+        Assert.HasCount(2, current.Records);
+    }
+
+    [TestMethod]
+    public async Task SessionCancellationStopsAnOpenAccountRead()
+    {
+        var (sessions, first) = await OpenAsync();
+        var accounts = new Accounts { PendingList = new TaskCompletionSource<IReadOnlyList<AccountRecord>>().Task };
+        var model = new AccountSetupViewModel { Session = first, Accounts = accounts };
+        var load = model.LoadAsync();
+        await sessions.DisconnectAsync(() => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
+        await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => load);
+        Assert.IsTrue(accounts.ListToken.IsCancellationRequested);
+        Assert.IsEmpty(model.Records);
+    }
+
+    [TestMethod]
+    public async Task AccountsCanCloseOnlyAfterTheSaveFinishes()
+    {
+        var (_, first) = await OpenAsync();
+        using var session = first;
+        var pending = new TaskCompletionSource<OperationResult<AccountRecord>>();
+        var accounts = new Accounts { PendingSave = pending.Task };
+        var model = new AccountSetupViewModel { Session = session, Accounts = accounts };
+        await model.LoadAsync();
+        var save = model.SaveAsync();
+        Assert.IsFalse(model.CanClose);
+        pending.SetResult(OperationResult<AccountRecord>.Fail("Synthetic failure"));
+        Assert.IsFalse(await save);
+        Assert.IsTrue(model.CanClose && model.Idle);
+    }
+
+    [TestMethod]
     public async Task InvestmentOnlyBookCanBeReachedFromEmptyBanksTab()
     {
         var (sessions, session) = await OpenAsync();
@@ -589,7 +647,7 @@ public sealed class RegisterJourneyTests
     }
     internal static async Task<(BookSessionCoordinator, BookSession)> OpenAsync()
     {
-        var coordinator = new BookSessionCoordinator(new Connections(), new Store());
+        var coordinator = new BookSessionCoordinator { Connections = new Connections(), Profiles = new Store() };
         var result = await coordinator.SwitchAsync(new(Guid.NewGuid(), "Synthetic", new()
         {
             ConnectionString = "unused"
@@ -621,10 +679,29 @@ public sealed class RegisterJourneyTests
         {
             get; set;
         }
-        public Task<IReadOnlyList<AccountRecord>> ListAsync(CancellationToken ct = default) =>
-            PendingList?.WaitAsync(ct) ?? Task.FromResult<IReadOnlyList<AccountRecord>>(records.ToArray());
+        public CancellationToken ListToken
+        {
+            get; private set;
+        }
+        public bool IgnoreCancellation
+        {
+            get; init;
+        }
+        public Task<OperationResult<AccountRecord>>? PendingSave
+        {
+            get; set;
+        }
+        public Task<IReadOnlyList<AccountRecord>> ListAsync(CancellationToken ct = default)
+        {
+            ListToken = ct;
+            if (PendingList is null)
+                return Task.FromResult<IReadOnlyList<AccountRecord>>(records.ToArray());
+            return IgnoreCancellation ? PendingList : PendingList.WaitAsync(ct);
+        }
         public Task<OperationResult<AccountRecord>> SaveAsync(AccountRequest r, CancellationToken ct = default)
         {
+            if (PendingSave is not null)
+                return PendingSave;
             Saved = new(records.Count + 1, 1, r.ParentAccountId, r.Name, r.TypeId, r.GroupId ?? 1, r.OpenDate, r.CloseDate);
             records.Add(Saved);
             return Task.FromResult(OperationResult<AccountRecord>.Success(Saved));

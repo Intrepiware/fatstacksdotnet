@@ -34,10 +34,10 @@ public class DraftSwitchJourneyTests
             [new(null, null, 1, 1, 10, 0, "USD"), new(null, null, 2, 2, 0, 10, "USD")], []));
         Assert.IsTrue(entry.IsSuccess);
         using var desktop = new DesktopFixture();
-        var profiles = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var profiles = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         var a = new ConnectionProfile(Guid.NewGuid(), "First book", first.Settings);
         var b = new ConnectionProfile(Guid.NewGuid(), "Second book", second.Settings);
-        Assert.IsTrue((await profiles.SaveAsync(new(1, [a,b], a.ProfileId))).IsSuccess);
+        Assert.IsTrue((await profiles.SaveAsync(new(1, [a, b], a.ProfileId))).IsSuccess);
         await desktop.StartAsync();
         await desktop.WaitTextAsync("RegisterStatus", "1 transactions shown");
         var row = await desktop.WaitForDescendantAsync("RegisterGrid",
@@ -56,15 +56,22 @@ public class DraftSwitchJourneyTests
             await desktop.InvokeAsync("OpenProfile");
         }
         // Standard Win32 message-box IDs are IDYES, IDNO and IDCANCEL.
-        await desktop.InvokeAsync(choice switch { "Cancel" => "2", "Discard" => "7", _ => "6" });
+        await desktop.InvokeAsync(choice switch
+        {
+            "Cancel" => "2",
+            "Discard" => "7",
+            _ => "6"
+        });
         if (disconnect)
         {
             await desktop.WaitEnabledAsync("JournalDescription");
             await desktop.WaitValueAsync("JournalDescription", "Amended");
             await desktop.WaitTextAsync("ActiveBook", "First book");
-            if (choice == "Failed save") await desktop.WaitTextAsync("JournalStatus", "changed");
+            if (choice == "Failed save")
+                await desktop.WaitTextAsync("JournalStatus", "changed");
         }
-        else await desktop.WaitTextAsync("ActiveBook", "Second book");
+        else
+            await desktop.WaitTextAsync("ActiveBook", "Second book");
         Assert.AreEqual(choice == "Save" ? "Amended" : "Original", (await repo.LoadAsync(entry.Value!.Entry.EntryId!.Value))!.Description);
         await using var db = new BookDatabase(second.Settings).CreateContext();
         Assert.AreEqual(0, await db.JournalEntries.CountAsync());

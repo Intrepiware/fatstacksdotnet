@@ -190,7 +190,7 @@ public sealed class ConnectionViewModelTests
         });
         var store = new MemoryStore { State = new(1, [profile], null) };
         var connections = new FakeConnections();
-        var model = new ConnectionViewModel { Store = store, Connections = connections, Sessions = new(connections, store), Setup = new UnusedSetup() };
+        var model = new ConnectionViewModel { Store = store, Connections = connections, Sessions = new() { Connections = connections, Profiles = store }, Setup = new UnusedSetup() };
         await model.LoadAsync();
         model.Selected = model.Profiles.Single();
         return (model, store, connections);

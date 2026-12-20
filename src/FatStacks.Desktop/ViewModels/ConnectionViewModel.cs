@@ -228,7 +228,8 @@ public sealed class ConnectionViewModel : ObservableObject
         var result = await Sessions.SwitchAsync(profile, ResolveDraft, SaveDraft, token);
         Status = result.IsSuccess ? "Book opened." : result.Message;
         Warnings = string.Join(Environment.NewLine, result.Warnings ?? []);
-        if (result.Outcome == Outcome.Cancelled) ReturnToDraft?.Invoke(this, EventArgs.Empty);
+        if (result.Outcome == Outcome.Cancelled)
+            ReturnToDraft?.Invoke(this, EventArgs.Empty);
         if (result.IsSuccess)
         {
             if (!await LoadAsync())

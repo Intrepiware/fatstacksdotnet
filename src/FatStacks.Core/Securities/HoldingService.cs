@@ -15,9 +15,18 @@ public sealed record HoldingDraft(HoldingAction Action, long SecurityId, byte Pr
 
 public sealed class HoldingService
 {
-    public required BookSession Session { private get; init; }
-    public required IAccountService AccountService { private get; init; }
-    public required IJournalStore Store { private get; init; }
+    public required BookSession Session
+    {
+        private get; init;
+    }
+    public required IAccountService AccountService
+    {
+        private get; init;
+    }
+    public required IJournalStore Store
+    {
+        private get; init;
+    }
     public async Task<OperationResult<JournalSaveResult>> SaveAsync(HoldingDraft draft, JournalRequest? original = null)
     {
         using var write = Session.BeginWrite();

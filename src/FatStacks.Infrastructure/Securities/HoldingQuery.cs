@@ -7,7 +7,10 @@ public sealed record Holding(long AccountId, long SecurityId, decimal Units, dec
 
 public sealed class HoldingQuery
 {
-    public required BookDatabase Database { private get; init; }
+    public required BookDatabase Database
+    {
+        private get; init;
+    }
     public async Task<List<Holding>> ListAsync(CancellationToken ct = default)
     {
         await using var db = Database.CreateContext();

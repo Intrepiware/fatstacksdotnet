@@ -235,7 +235,8 @@ public partial class MainWindow : Window
         var dialog = disconnect ? null : new ConnectionWindow(Connections) { Owner = editor };
         Task<UnsavedDecision> Decide()
         {
-            if (!hasDraft || !ReferenceEquals(Sessions.Active, original)) return Task.FromResult(UnsavedDecision.Discard);
+            if (!hasDraft || !ReferenceEquals(Sessions.Active, original))
+                return Task.FromResult(UnsavedDecision.Discard);
             var choice = MessageBox.Show(dialog?.IsVisible == true ? dialog : editor,
                 "Save this entry before leaving the book? Choose No to discard it.",
                 "Unsaved entry", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
@@ -267,7 +268,8 @@ public partial class MainWindow : Window
             Connections.ResolveDraft = previousDecision;
             Connections.SaveDraft = previousSave;
         }
-        if (!ReferenceEquals(Sessions.Active, original)) editor.Close();
+        if (!ReferenceEquals(Sessions.Active, original))
+            editor.Close();
         Render();
         Warning.Text = Connections.Warnings;
     }
@@ -321,8 +323,8 @@ public partial class MainWindow : Window
     }
     private async void DetailAccountClicked(object sender, RoutedEventArgs e)
     {
-        if (register is { } model && sender is System.Windows.Documents.Hyperlink { Tag: long id })
-            await model.SelectAccountAsync(id, model.Selected?.EntryId);
+        if (register is { } model && sender is Button { DataContext: EntryLine line })
+            await model.SelectAccountAsync(line.AccountId, model.Selected?.EntryId);
     }
     private async void AccountsClicked(object sender, RoutedEventArgs e)
     {

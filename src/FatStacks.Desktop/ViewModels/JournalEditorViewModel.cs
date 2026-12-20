@@ -352,8 +352,10 @@ public sealed class JournalEditorViewModel : ObservableObject
             SetDateError(bankPostingDate, error);
             return false;
         }
-        if (bankPostingDate) BankPostingDate = day;
-        else AccountingDate = day;
+        if (bankPostingDate)
+            BankPostingDate = day;
+        else
+            AccountingDate = day;
         SetDateError(bankPostingDate, "");
         return true;
     }

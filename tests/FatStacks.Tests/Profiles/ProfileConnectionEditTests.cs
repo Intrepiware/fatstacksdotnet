@@ -19,7 +19,7 @@ public sealed class ProfileConnectionEditTests
             {
                 ConnectionString = "Server=original;Database=First;Integrated Security=True"
             }, Guid.NewGuid());
-            var store = new ProfileStore(path, new TestProtector());
+            var store = new ProfileStore(path) { Protector = new TestProtector() };
             Assert.IsTrue((await store.SaveAsync(new(1, [original], original.ProfileId))).IsSuccess);
             var loaded = (await store.LoadAsync()).Value!;
             var edited = loaded.Profiles.Single() with
@@ -34,7 +34,7 @@ public sealed class ProfileConnectionEditTests
             {
                 Profiles = [edited]
             })).IsSuccess);
-            var reloaded = await new ProfileStore(path, new TestProtector()).LoadAsync();
+            var reloaded = await new ProfileStore(path) { Protector = new TestProtector() }.LoadAsync();
             Assert.IsTrue(reloaded.IsSuccess);
             var profile = reloaded.Value!.Profiles.Single();
             Assert.AreEqual(original.ProfileId, profile.ProfileId);

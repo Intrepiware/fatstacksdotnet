@@ -16,6 +16,10 @@ namespace FatStacks.Infrastructure.Connections;
 
 public sealed class DatabaseSetup : IDatabaseSetup
 {
+    public required IBookConnectionService Connections
+    {
+        private get; init;
+    }
     public required SqlTransport Transport
     {
         private get; init;
@@ -59,7 +63,7 @@ public sealed class DatabaseSetup : IDatabaseSetup
                     if (!SchemaCompatibility.IsCompatible(version))
                         return OperationResult<BookInfo>.Fail("The existing schema is incompatible or incomplete. No changes were made.");
                     if (await existing.Books.AnyAsync(cancellationToken))
-                        return await new ConnectionService { Transport = Transport }.TestAsync(opened.Settings, cancellationToken);
+                        return await Connections.TestAsync(opened.Settings, cancellationToken);
                 }
                 else
                 {
@@ -105,7 +109,7 @@ public sealed class DatabaseSetup : IDatabaseSetup
                 await db.SaveChangesAsync(cancellationToken);
             }
             await transaction.CommitAsync(cancellationToken);
-            return await new ConnectionService { Transport = Transport }.TestAsync(opened.Settings, cancellationToken);
+            return await Connections.TestAsync(opened.Settings, cancellationToken);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

@@ -14,7 +14,7 @@ public sealed class ConnectionJourneyTests
     public async Task ProfileAutomationSelectsContainerWhenNameBelongsToDisplayText()
     {
         using var desktop = new DesktopFixture();
-        var store = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var store = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         var first = new ConnectionProfile(Guid.NewGuid(), "First", new()
         {
             ConnectionString = "Server=unused;Database=First;Integrated Security=True"
@@ -43,7 +43,7 @@ public sealed class ConnectionJourneyTests
         await using var b = await SqlTests.Fixtures.BookDatabaseFixture.CreateAsync();
         await b.InitializeAsync();
         using var desktop = new DesktopFixture();
-        var store = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var store = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         var active = new ConnectionProfile(Guid.NewGuid(), "Active", a.Settings);
         var other = new ConnectionProfile(Guid.NewGuid(), "Other", b.Settings);
         Assert.IsTrue((await store.SaveAsync(new(1, [active, other], active.ProfileId))).IsSuccess);
@@ -72,7 +72,7 @@ public sealed class ConnectionJourneyTests
         await using var b = await SqlTests.Fixtures.BookDatabaseFixture.CreateAsync();
         await b.InitializeAsync("EUR");
         using var desktop = new DesktopFixture();
-        var store = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var store = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         var personal = new ConnectionProfile(Guid.NewGuid(), "Personal", a.Settings);
         var test = new ConnectionProfile(Guid.NewGuid(), "Test", b.Settings);
         Assert.IsTrue((await store.SaveAsync(new(1, [personal, test], personal.ProfileId))).IsSuccess);
@@ -105,7 +105,7 @@ public sealed class ConnectionJourneyTests
         await b.InitializeAsync();
         var original = (await new ConnectionService { Transport = new() }.TestAsync(a.Settings)).Value!;
         using var desktop = new DesktopFixture();
-        var store = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var store = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         var profile = new ConnectionProfile(Guid.NewGuid(), "Personal", b.Settings, original.StableIdentifier);
         await store.SaveAsync(new(1, [profile], profile.ProfileId));
         await desktop.StartAsync();
@@ -125,7 +125,7 @@ public sealed class ConnectionJourneyTests
         await using var db = await SqlTests.Fixtures.BookDatabaseFixture.CreateAsync();
         await db.InitializeAsync();
         using var desktop = new DesktopFixture();
-        var store = new ProfileStore(desktop.ProfilePath, new WindowsSecretProtector());
+        var store = new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() };
         var personal = new ConnectionProfile(Guid.NewGuid(), "Personal", db.Settings);
         var unavailable = new ConnectionProfile(Guid.NewGuid(), "Unavailable", new()
         {

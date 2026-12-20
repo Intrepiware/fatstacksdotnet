@@ -23,7 +23,7 @@ public sealed class BookScopeModule(BookSession session) : Module
         builder.Register(_ => new BookCalendar(session.Book.TimeZoneId));
         builder.RegisterType<JournalService>().As<IJournalService>().PropertiesAutowired();
         builder.RegisterType<JournalEditorViewModel>().PropertiesAutowired();
-        builder.RegisterType<AccountService>().As<IAccountService>().PropertiesAutowired();
+        builder.RegisterType<AccountService>().As<IAccountService>().PropertiesAutowired().InstancePerLifetimeScope();
         builder.RegisterType<ReconciliationService>().As<IReconciliationService>().PropertiesAutowired().InstancePerLifetimeScope();
         builder.RegisterType<RegisterService>().As<IRegisterService>().PropertiesAutowired();
         builder.RegisterType<MainWindowViewModel>().PropertiesAutowired();
