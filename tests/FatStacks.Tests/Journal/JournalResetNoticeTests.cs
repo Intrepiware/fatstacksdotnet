@@ -28,13 +28,14 @@ public sealed class JournalResetNoticeTests
             Assert.AreEqual("Entry saved.", model.Status);
         else
         {
-            StringAssert.Contains(model.Status, "Line 1 (Assets:Checking)");
+            StringAssert.Contains(model.Status, $"Entry saved · {resetCount} reconciled");
+            StringAssert.Contains(model.StatusDetail!, "Line 1 (Assets:Checking)");
             if (resetCount == 2)
-                StringAssert.Contains(model.Status, "Line 2 (Equity)");
+                StringAssert.Contains(model.StatusDetail!, "Line 2 (Equity)");
             else
-                Assert.IsFalse(model.Status.Contains("Equity", StringComparison.Ordinal));
-            Assert.IsFalse(model.Status.Contains("101", StringComparison.Ordinal));
-            Assert.IsFalse(model.Status.Contains("202", StringComparison.Ordinal));
+                Assert.IsFalse(model.StatusDetail!.Contains("Equity", StringComparison.Ordinal));
+            Assert.IsFalse(model.StatusDetail!.Contains("101", StringComparison.Ordinal));
+            Assert.IsFalse(model.StatusDetail!.Contains("202", StringComparison.Ordinal));
         }
     }
     [TestMethod]
@@ -45,13 +46,14 @@ public sealed class JournalResetNoticeTests
         using var model = new MainWindowViewModel { Session = session, Sessions = sessions, Accounts = new RegisterJourneyTests.Accounts(), Register = new Register() };
         await model.RefreshAsync();
         await model.JournalSavedAsync(new(Entry(), [101, 202]));
-        StringAssert.Contains(model.SaveNotice, "Line 1 (Bank)");
-        StringAssert.Contains(model.SaveNotice, "Line 2 (Bank:Closed counter)");
-        Assert.IsFalse(model.SaveNotice.Contains("101", StringComparison.Ordinal));
-        Assert.IsTrue(model.HasSaveNotice);
-        model.DismissSaveNotice();
-        Assert.IsFalse(model.HasSaveNotice);
-        Assert.AreEqual("", model.SaveNotice);
+        Assert.AreEqual("Entry saved · 2 reconciled lines reset to Uncleared.", model.TransientStatus);
+        StringAssert.Contains(model.TransientStatusDetail, "Line 1 (Bank)");
+        StringAssert.Contains(model.TransientStatusDetail, "Line 2 (Bank:Closed counter)");
+        Assert.IsFalse(model.TransientStatusDetail.Contains("101", StringComparison.Ordinal));
+        Assert.IsTrue(model.IsTransientNotice);
+        await model.RefreshAsync();
+        Assert.IsFalse(model.IsTransientNotice);
+        Assert.AreEqual("", model.TransientStatus);
     }
     [TestMethod]
     [DataRow((byte)1)]
@@ -74,9 +76,12 @@ public sealed class JournalResetNoticeTests
         Assert.AreEqual("Uncleared", model.Lines[0].StatusName);
         Assert.AreEqual("", model.Lines[0].StatusSymbol);
         Assert.AreEqual(status, model.Lines[1].Status);
+        Assert.AreEqual("Resets to Uncleared on save: #1", model.ResetHint);
+        StringAssert.Contains(model.Lines[0].StatusToolTip, status == 1 ? "Was Reconciling" : "Was Cleared");
         StringAssert.Contains(model.ResetWarning, "Line 1 (Bank)");
         Assert.IsFalse(model.ResetWarning.Contains("Line 2", StringComparison.Ordinal));
         model.Lines[1].Credit = "26";
+        Assert.AreEqual("Resets to Uncleared on save: #1, #2", model.ResetHint);
         StringAssert.Contains(model.ResetWarning, "Line 2 (Equity)");
         model.Lines[0].Debit = "25";
         model.Lines[1].Credit = "25";

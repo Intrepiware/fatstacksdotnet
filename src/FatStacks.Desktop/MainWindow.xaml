@@ -8,7 +8,10 @@
         AutomationProperties.AutomationId="MainWindow">
  <Window.Resources>
   <ResourceDictionary>
-   <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Assets/FluentIcons.xaml"/></ResourceDictionary.MergedDictionaries>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="Assets/FluentIcons.xaml"/>
+    <ResourceDictionary Source="Assets/CommandButtons.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
    <Style x:Key="RegisterSelection" TargetType="DataGrid">
     <Style.Resources>
      <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#DDEBFA"/>
@@ -17,11 +20,19 @@
      <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#23384E"/>
     </Style.Resources>
    </Style>
+   <Style x:Key="BookInfoLabel" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="#516579"/>
+    <Setter Property="Margin" Value="0,3,10,3"/>
+   </Style>
+   <Style TargetType="DataGridColumnHeader">
+    <Setter Property="Background" Value="#F2F5F8"/><Setter Property="Foreground" Value="#41566B"/><Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Padding" Value="8,7"/><Setter Property="BorderBrush" Value="#DCE3EA"/><Setter Property="BorderThickness" Value="0,0,1,1"/>
+   </Style>
    <Style x:Key="StatusCell" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
     <Setter Property="Padding" Value="0"/>
    </Style>
    <Style x:Key="StatusHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
-    <Setter Property="Padding" Value="0,10"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="Padding" Value="0,7"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
    </Style>
    <DataTemplate x:Key="LineStatusBadge">
     <Border Width="24" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="3" BorderThickness="1" ToolTip="{Binding StatusName}">
@@ -45,9 +56,7 @@
    <DataTemplate x:Key="EntrySummaryTemplate">
     <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding SummaryText}" AutomationProperties.Name="{Binding SummaryText}"><Run Text="{Binding DisplayPayee,Mode=OneWay}"/><Run Text="{Binding SummarySeparator,Mode=OneWay}"/><Run Text="{Binding DisplayDescription,Mode=OneWay}" FontStyle="Italic"/></TextBlock>
    </DataTemplate>
-   <Style x:Key="NumericHeader" TargetType="DataGridColumnHeader">
-    <Setter Property="Background" Value="#F2F5F8"/><Setter Property="Foreground" Value="#23384E"/>
-    <Setter Property="Padding" Value="12,10"/><Setter Property="BorderBrush" Value="#DCE3EA"/><Setter Property="BorderThickness" Value="0,0,1,1"/>
+   <Style x:Key="NumericHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
     <Setter Property="HorizontalContentAlignment" Value="Right"/>
    </Style>
    <Style x:Key="Money" TargetType="TextBlock">
@@ -112,48 +121,128 @@
   </ResourceDictionary>
  </Window.Resources>
  <DockPanel>
-  <Menu DockPanel.Dock="Top" Background="#F7F9FB" Padding="6,3">
-   <MenuItem Header="_File">
-    <MenuItem Header="_Connections…" Command="Open" InputGestureText="Ctrl+O"/>
-    <MenuItem Header="Set up _accounts…" Click="AccountsClicked" IsEnabled="{Binding IsEnabled,ElementName=AccountSetupButton}"/>
-    <MenuItem Header="_Reload" Click="RefreshClicked" InputGestureText="F5" IsEnabled="{Binding IsEnabled,ElementName=ReloadButton}"/>
+  <Menu DockPanel.Dock="Top" Background="#F7F9FB" Padding="6,2">
+   <MenuItem Header="_File" AutomationProperties.AutomationId="FileMenu">
+    <MenuItem Header="_Connections…" Command="Open" InputGestureText="Ctrl+O" AutomationProperties.AutomationId="Connections"/>
     <MenuItem x:Name="DisconnectButton" Header="_Disconnect" Click="DisconnectClicked" IsEnabled="False" AutomationProperties.AutomationId="Disconnect"/>
-    <Separator/><MenuItem Header="E_xit" Click="ExitClicked"/>
+    <Separator/>
+    <MenuItem Header="E_xit" Click="ExitClicked"/>
    </MenuItem>
-   <MenuItem Header="_Book" AutomationProperties.AutomationId="BookMenu" IsEnabled="{Binding IsEnabled,ElementName=AccountSetupButton}">
-    <MenuItem Header="Book settings…" Click="BookSettingsClicked" AutomationProperties.AutomationId="BookSettings"/>
-    <MenuItem Header="Security definitions…" Click="SecuritiesClicked" AutomationProperties.AutomationId="SecuritySetup"/>
-    <MenuItem Header="Holdings…" Click="HoldingsClicked" AutomationProperties.AutomationId="Holdings"/>
+   <MenuItem Header="_Entry" AutomationProperties.AutomationId="EntryMenu">
+    <MenuItem Header="_New entry" Click="NewJournalClicked" InputGestureText="N" IsEnabled="{Binding IsEnabled,ElementName=NewJournalButton}"/>
+    <MenuItem Header="_Edit selected entry" Click="EditJournalClicked" InputGestureText="E" IsEnabled="{Binding IsEnabled,ElementName=EditJournalButton}"/>
+    <MenuItem Header="_Delete selected entry" Click="DeleteJournalClicked" InputGestureText="Del" IsEnabled="{Binding IsEnabled,ElementName=DeleteJournalButton}"/>
+   </MenuItem>
+   <MenuItem Header="_View" AutomationProperties.AutomationId="ViewMenu">
+    <MenuItem Header="_Reload register" Click="RefreshClicked" InputGestureText="F5" IsEnabled="{Binding IsEnabled,ElementName=ReloadButton}"/>
+    <MenuItem Header="_Search transactions" Click="SearchClicked" InputGestureText="Ctrl+F" IsEnabled="{Binding IsEnabled,ElementName=RegisterSearch}"/>
+   </MenuItem>
+   <MenuItem x:Name="BookMenu" Header="_Book" AutomationProperties.AutomationId="BookMenu" IsEnabled="False">
+    <MenuItem Header="Set up _accounts…" Click="AccountsClicked" AutomationProperties.AutomationId="SetupAccounts"/>
+    <MenuItem Header="_Security definitions…" Click="SecuritiesClicked" AutomationProperties.AutomationId="SecuritySetup"/>
+    <MenuItem Header="_Holdings…" Click="HoldingsClicked" AutomationProperties.AutomationId="Holdings"/>
+    <Separator/>
+    <MenuItem Header="_Book settings…" Click="BookSettingsClicked" AutomationProperties.AutomationId="BookSettings"/>
    </MenuItem>
   </Menu>
-  <Border DockPanel.Dock="Top" BorderBrush="#DCE3EA" BorderThickness="0,0,0,1" Padding="20,15">
-   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <StackPanel Margin="0,0,16,0"><TextBlock Text="FAT STACKS.NET" FontSize="11" FontWeight="Bold" Foreground="#748498"/>
-     <TextBlock x:Name="BookTitle" Text="Connect to your book" FontSize="22" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="ActiveBook" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+  <Border DockPanel.Dock="Top" Height="38" BorderBrush="#DCE3EA" BorderThickness="0,0,0,1" Padding="18,0">
+   <Grid VerticalAlignment="Center" HorizontalAlignment="Left">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+     <TextBlock Text="FAT STACKS.NET" FontSize="11" FontWeight="Bold" Foreground="#516579"/>
+     <TextBlock Text="/" Foreground="#748498" Margin="10,0"/>
     </StackPanel>
-    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-     <Border Background="#EDF4EE" CornerRadius="4" Padding="10,6" Margin="0,0,12,0"><TextBlock Text="REGISTER" Foreground="#52725B" FontSize="11" FontWeight="SemiBold"/></Border>
-     <Button x:Name="NewJournalButton" Content="_New entry" Click="NewJournalClicked" ToolTip="New entry (N)" AutomationProperties.AutomationId="NewJournal"/>
-   <Button x:Name="EditJournalButton" Content="_Edit" Click="EditJournalClicked" ToolTip="Edit selected entry (E)" AutomationProperties.AutomationId="EditJournal"/>
-   <Button x:Name="DeleteJournalButton" Content="Delete" Click="DeleteJournalClicked" ToolTip="Delete selected entry (Delete)" AutomationProperties.AutomationId="DeleteJournal"/>
-   <Button x:Name="AccountSetupButton" Content="Accounts…" Click="AccountsClicked" IsEnabled="False" AutomationProperties.AutomationId="SetupAccounts"/>
-     <Button Content="Connections…" Click="ConnectionsClicked" AutomationProperties.AutomationId="Connections"/>
-     <Button x:Name="ReloadButton" Content="Reload" Click="RefreshClicked" IsEnabled="False" AutomationProperties.AutomationId="RefreshRegister"/>
-    </StackPanel>
+    <TextBlock Grid.Column="1" x:Name="BookTitle" Text="Connect to your book" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+               TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="ActiveBook" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+    <Border Grid.Column="2" x:Name="ProfilePill" Background="#EEF3F8" BorderBrush="#DCE3EA" BorderThickness="1"
+            CornerRadius="10" Padding="8,1" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" MaxWidth="260">
+     <TextBlock x:Name="ProfileName" Foreground="#41566B" FontSize="11" TextTrimming="CharacterEllipsis"
+                ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" AutomationProperties.AutomationId="ActiveProfile"/>
+    </Border>
    </Grid>
   </Border>
-  <StatusBar DockPanel.Dock="Bottom" Background="#F7F9FB" Padding="12,6">
-   <Grid Width="{Binding ActualWidth,RelativeSource={RelativeSource AncestorType=StatusBar}}">
+  <Border DockPanel.Dock="Bottom" Height="26" Background="#F7F9FB" BorderBrush="#DCE3EA" BorderThickness="0,1,0,0" Padding="12,0,8,0">
+   <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <StackPanel Orientation="Horizontal" ClipToBounds="True"><TextBlock x:Name="Status" Text="Choose a saved database connection." AutomationProperties.AutomationId="MainStatus"/>
-     <TextBlock Text="{Binding DataContext.AccountSummary,ElementName=Workspace}" Margin="12,0,0,0" Foreground="#748498"/>
-     <TextBlock Text="{Binding DataContext.Status,ElementName=Workspace}" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="RegisterStatus"/>
-    </StackPanel>
-    <TextBlock Grid.Column="1" x:Name="BookIdentity" FontSize="11" Foreground="#748498" MaxWidth="420" Margin="16,0,24,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" AutomationProperties.AutomationId="BookIdentity"/>
+    <TextBlock x:Name="Status" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+               ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" AutomationProperties.AutomationId="MainStatus"
+               AutomationProperties.LiveSetting="Polite">
+     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#516579"/><Style.Triggers>
+      <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="True"><Setter Property="Foreground" Value="#B42318"/></DataTrigger>
+     </Style.Triggers></Style></TextBlock.Style>
+    </TextBlock>
+    <TextBlock Text="{Binding DataContext.TransientStatus,ElementName=Workspace,NotifyOnTargetUpdated=True}" TargetUpdated="StatusUpdated"
+               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding DataContext.TransientStatusDetail,ElementName=Workspace}"
+               AutomationProperties.AutomationId="RegisterStatus" AutomationProperties.LiveSetting="Polite"
+               AutomationProperties.HelpText="{Binding DataContext.TransientStatusDetail,ElementName=Workspace}">
+     <TextBlock.Style>
+      <Style TargetType="TextBlock">
+       <Setter Property="Visibility" Value="Collapsed"/>
+       <Setter Property="Foreground" Value="#516579"/>
+       <Style.Triggers>
+        <DataTrigger Binding="{Binding Text,ElementName=Status}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding DataContext.IsTransientNotice,ElementName=Workspace}" Value="True"><Setter Property="Foreground" Value="#945800"/></DataTrigger>
+        <DataTrigger Binding="{Binding DataContext.IsTransientError,ElementName=Workspace}" Value="True"><Setter Property="Foreground" Value="#B42318"/></DataTrigger>
+       </Style.Triggers>
+      </Style>
+     </TextBlock.Style>
+    </TextBlock>
+    <ToggleButton Grid.Column="1" x:Name="InfoTrigger" IsEnabled="False" Width="30" Height="22" Margin="8,0,0,0" FontFamily="Segoe UI Symbol" FontSize="14"
+                  IsChecked="{Binding IsOpen,ElementName=BookInfoPopup,Mode=TwoWay}" AutomationProperties.AutomationId="BookInfo">
+     <ToggleButton.Style>
+      <Style TargetType="ToggleButton">
+       <Setter Property="Content" Value="ⓘ"/><Setter Property="Background" Value="#F7F9FB"/><Setter Property="BorderBrush" Value="#DCE3EA"/><Setter Property="Foreground" Value="#516579"/>
+       <Setter Property="AutomationProperties.Name" Value="Book and connection information"/>
+       <Setter Property="ToolTip" Value="Book and connection information"/>
+       <Style.Triggers>
+        <DataTrigger Binding="{Binding Visibility,ElementName=ConnectionWarning}" Value="Visible">
+         <Setter Property="Content" Value="⚠"/><Setter Property="Background" Value="#FEF4D6"/><Setter Property="BorderBrush" Value="#E7C677"/><Setter Property="Foreground" Value="#945800"/>
+         <Setter Property="AutomationProperties.Name" Value="Book and connection information, active warnings"/>
+         <Setter Property="ToolTip" Value="Book and connection information · Active warnings"/>
+        </DataTrigger>
+       </Style.Triggers>
+      </Style>
+     </ToggleButton.Style>
+    </ToggleButton>
+    <Popup x:Name="BookInfoPopup" PlacementTarget="{Binding ElementName=InfoTrigger}" Placement="Custom"
+           AllowsTransparency="True" Opened="BookInfoOpened" PreviewKeyDown="BookInfoPreviewKeyDown">
+     <Border x:Name="BookInfoCard" Width="376" Margin="6" Background="White" BorderBrush="#CFD8E1" BorderThickness="1" CornerRadius="6"
+             Padding="12" KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="Book and connection details">
+      <Border.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.22"/></Border.Effect>
+      <StackPanel>
+       <DockPanel Margin="0,0,0,8">
+        <Button DockPanel.Dock="Right" x:Name="CloseBookInfoButton" Content="×" Click="CloseBookInfoClicked" Width="24" Height="24" Padding="0" Margin="0"
+                AutomationProperties.Name="Close book information" AutomationProperties.AutomationId="CloseBookInfo"/>
+        <TextBlock Text="Book &amp; Connection" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+       </DockPanel>
+       <Border x:Name="ConnectionWarning" Visibility="Collapsed" Background="#FEF4D6" BorderBrush="#E7C677" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,8">
+        <TextBlock x:Name="Warning" Foreground="#794908" TextWrapping="Wrap" AutomationProperties.AutomationId="SessionWarning"/>
+       </Border>
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <TextBlock Text="Book" Style="{StaticResource BookInfoLabel}"/>
+        <TextBlock Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Text,ElementName=BookTitle}" TextWrapping="Wrap" Margin="0,3"/>
+        <TextBlock Grid.Row="1" Text="Profile" Style="{StaticResource BookInfoLabel}"/>
+        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Text,ElementName=ProfileName}" TextWrapping="Wrap" Margin="0,3"/>
+        <TextBlock Grid.Row="2" Text="Currency &amp; Zone" Style="{StaticResource BookInfoLabel}"/>
+        <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" x:Name="BookCurrencyAndZone" TextWrapping="Wrap" Margin="0,3"/>
+        <TextBlock Grid.Row="3" Text="Accounts" Style="{StaticResource BookInfoLabel}"/>
+        <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,3"
+                   Text="{Binding DataContext.ActiveAccountCount,ElementName=Workspace,StringFormat={}{0:N0} active,TargetNullValue=—,FallbackValue=—}"/>
+        <TextBlock Grid.Row="4" Text="Book ID" Style="{StaticResource BookInfoLabel}" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="4" Grid.Column="1" x:Name="BookIdentity" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"
+                   AutomationProperties.AutomationId="BookIdentity"/>
+        <Button Grid.Row="4" Grid.Column="2" x:Name="CopyBookIdButton" Content="Copy" Click="CopyBookIdClicked" Padding="7,2" Margin="8,0,0,0"
+                AutomationProperties.Name="Copy Book ID" AutomationProperties.AutomationId="CopyBookId"/>
+       </Grid>
+      </StackPanel>
+     </Border>
+    </Popup>
    </Grid>
-  </StatusBar>
+  </Border>
   <Grid x:Name="Workspace">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="290" MinWidth="210"/><ColumnDefinition Width="5"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="275" MinWidth="210"/><ColumnDefinition Width="5"/><ColumnDefinition Width="*" MinWidth="635"/></Grid.ColumnDefinitions>
    <DockPanel Background="#F8FAFC">
     <TabControl DockPanel.Dock="Top" SelectedIndex="{Binding GroupIndex}" BorderThickness="0" Background="Transparent"
                 ItemContainerStyle="{StaticResource AccountTabStyle}" KeyboardNavigation.TabNavigation="Once"
@@ -179,39 +268,64 @@
    </DockPanel>
    <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="#E4EAF0"/>
    <Grid Grid.Column="2">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <Border Padding="20,18" BorderBrush="#DFE6EC" BorderThickness="0,0,0,1">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Border Padding="18,12" BorderBrush="#DFE6EC" BorderThickness="0,0,0,1">
      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <StackPanel Margin="0,0,16,0"><TextBlock AutomationProperties.AutomationId="RegisterAccountTitle" Text="{Binding AccountTitle,FallbackValue=Transaction register}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding AccountPath,FallbackValue=Select an account to view its transactions}" Foreground="#748498" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
       <StackPanel Grid.Column="1" HorizontalAlignment="Right"><TextBlock Text="CURRENT BALANCE" FontSize="10" Foreground="#748498" HorizontalAlignment="Right"/><TextBlock Text="{Binding BalanceLabel,FallbackValue=—}" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0" TextAlignment="Right" Typography.NumeralAlignment="Tabular" AutomationProperties.AutomationId="CurrentBalance"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#23384E"/><Style.Triggers><DataTrigger Binding="{Binding IsBalanceNegative}" Value="True"><Setter Property="Foreground" Value="#B42318"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel>
      </Grid>
     </Border>
-    <Border Grid.Row="1" Background="#F2F5F8" Padding="16,10">
-     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="240"/></Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#F8EDD3" BorderBrush="#E7D5A9" BorderThickness="1" CornerRadius="3" Padding="12,5"><TextBlock Text="Showing: Last 90 days"/></Border><TextBlock Text="{Binding Rows.Count,StringFormat={}{0:N0} transactions,FallbackValue=0 transactions}" Foreground="#748498" Margin="14,0,0,0" VerticalAlignment="Center"/></StackPanel>
-      <TextBox x:Name="RegisterSearch" Grid.Column="1" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" VerticalContentAlignment="Center" BorderBrush="#CFD8E1" ToolTip="Search descriptions and counter-accounts (Ctrl+F)" AutomationProperties.Name="Search transactions" AutomationProperties.AutomationId="RegisterSearch"/>
+    <Border Grid.Row="1" Background="#F2F5F8" Padding="12,5" BorderBrush="#DCE3EA" BorderThickness="0,0,0,1">
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Button x:Name="NewJournalButton" Content="+ New entry" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="NewJournalClicked"
+               Margin="0,0,5,0" ToolTip="New entry (N)" AutomationProperties.AutomationId="NewJournal"/>
+       <Button Content="Edit" Click="EditJournalClicked" ToolTip="Edit selected entry (E)" AutomationProperties.AutomationId="EditJournal"
+               x:Name="EditJournalButton">
+        <Button.Style>
+         <Style TargetType="Button" BasedOn="{StaticResource CompactButton}">
+          <Style.Triggers>
+           <DataTrigger Binding="{Binding Selected,FallbackValue={x:Null}}" Value="{x:Null}"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+          </Style.Triggers>
+         </Style>
+        </Button.Style>
+       </Button>
+       <Button Content="Delete" Click="DeleteJournalClicked" Style="{StaticResource CompactButton}" ToolTip="Delete selected entry (Del)" AutomationProperties.AutomationId="DeleteJournal"
+               x:Name="DeleteJournalButton" IsEnabled="{Binding IsEnabled,ElementName=EditJournalButton}"/>
+       <Border Width="1" Height="21" Background="#DCE3EA" Margin="5,0"/>
+       <Button x:Name="ReloadButton" Content="Reload" Style="{StaticResource CompactButton}" Click="RefreshClicked" IsEnabled="False"
+               ToolTip="Reload register (F5)" AutomationProperties.AutomationId="RefreshRegister"/>
+      </StackPanel>
+      <Grid Grid.Column="1" Margin="12,0,0,0" HorizontalAlignment="Right">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="130" MinWidth="100"/></Grid.ColumnDefinitions>
+       <Border Background="#F8EDD3" BorderBrush="#E7D5A9" BorderThickness="1" CornerRadius="4" Padding="8,3" VerticalAlignment="Center">
+        <TextBlock Text="Last 90 days"/>
+       </Border>
+       <TextBlock Grid.Column="1" Text="{Binding ShownCount}" FontSize="12" Foreground="#516579"
+                  Margin="8,0" VerticalAlignment="Center" AutomationProperties.AutomationId="RegisterCount"/>
+       <Grid Grid.Column="2">
+        <TextBox x:Name="RegisterSearch" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" Height="30" MinHeight="30"
+                 VerticalContentAlignment="Center" Padding="7,2" BorderBrush="#CFD8E1" IsEnabled="False"
+                 ToolTip="Search payees, descriptions, and counter-accounts (Ctrl+F)" AutomationProperties.Name="Search transactions" AutomationProperties.AutomationId="RegisterSearch"/>
+        <TextBlock Text="Search…" Foreground="#516579" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+         <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+          <DataTrigger Binding="{Binding Text,ElementName=RegisterSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+         </Style.Triggers></Style></TextBlock.Style>
+        </TextBlock>
+       </Grid>
+      </Grid>
      </Grid>
     </Border>
-    <Border Grid.Row="2" Background="#FFF4D9" BorderBrush="#E7D5A9" BorderThickness="0,0,0,1" Padding="16,10">
-     <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasSaveNotice}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Border.Style>
-     <DockPanel><Button DockPanel.Dock="Right" Content="Dismiss" Click="DismissSaveNoticeClicked" Margin="12,0,0,0" AutomationProperties.AutomationId="DismissSaveNotice"/><TextBlock Text="{Binding SaveNotice}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.AutomationId="RegisterSaveNotice" AutomationProperties.LiveSetting="Assertive"/></DockPanel>
-    </Border>
-    <TextBlock Grid.Row="2" Text="{Binding ReconciliationError}" Foreground="#B42318" TextWrapping="Wrap" AutomationProperties.AutomationId="ReconciliationError" AutomationProperties.LiveSetting="Assertive">
-     <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
-    </TextBlock>
-    <TextBlock Grid.Row="2" Text="Saving status…" Padding="16,6" AutomationProperties.AutomationId="ReconciliationPending">
-     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsReconciling}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-    </TextBlock>
-    <Grid Grid.Row="3">
+    <Grid Grid.Row="2">
      <DataGrid x:Name="PostingRegister" Style="{StaticResource RegisterSelection}" SizeChanged="RegisterSizeChanged" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected,Mode=OneWay}" SelectionChanged="RegisterSelectionChanged" MouseDoubleClick="RegisterDoubleClicked" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False" CanUserSortColumns="False"
                SelectionMode="Single" SelectionUnit="FullRow" GridLinesVisibility="Vertical" VerticalGridLinesBrush="#E4EAF0" BorderThickness="0" RowBackground="White" AlternatingRowBackground="#F0F8FC" Background="#F0F0F0"
                HeadersVisibility="Column" RowHeight="34" EnableRowVirtualization="True" EnableColumnVirtualization="True" AutomationProperties.AutomationId="RegisterGrid">
       <DataGrid.Columns>
-       <DataGridTextColumn Header="Date" Binding="{Binding Date,StringFormat=yyyy-MM-dd}" Width="105"/>
-       <DataGridTemplateColumn Header="Payee / Description" CellTemplate="{StaticResource EntrySummaryTemplate}" Width="2*"/>
-       <DataGridTextColumn Header="Category" Binding="{Binding CounterAccounts}" Width="1.4*"/>
+       <DataGridTextColumn Header="Date" Binding="{Binding Date,StringFormat=yyyy-MM-dd}" Width="102"/>
+       <DataGridTemplateColumn Header="Payee / Description" CellTemplate="{StaticResource EntrySummaryTemplate}" Width="1.6*"/>
+       <DataGridTextColumn Header="Counter-Account" Binding="{Binding CounterAccounts}" Width="1.4*"/>
        <DataGridTemplateColumn x:Name="RegisterStatusColumn" Header="C" Width="35" CellStyle="{StaticResource StatusCell}" HeaderStyle="{StaticResource StatusHeader}"><DataGridTemplateColumn.CellTemplate><DataTemplate>
-        <Button x:Name="LineStatusButton" GotKeyboardFocus="StatusFocused" Click="RegisterStatusClicked" Padding="0" Margin="0" BorderThickness="0" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center" Content="{Binding}" ContentTemplate="{StaticResource LineStatusBadge}"
+        <Button x:Name="LineStatusButton" Width="24" Height="22" GotKeyboardFocus="StatusFocused" Click="RegisterStatusClicked" Padding="0" Margin="0" BorderThickness="0" Background="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center" Content="{Binding}" ContentTemplate="{StaticResource LineStatusBadge}"
                 AutomationProperties.AutomationId="{Binding LineId,StringFormat=RegisterC_{0}}" AutomationProperties.Name="{Binding StatusName}" ToolTip="{Binding StatusName}">
          <Button.Style><Style TargetType="Button"><Style.Triggers>
           <DataTrigger Binding="{Binding DataContext.IsReconciling,RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True">
@@ -220,9 +334,9 @@
          </Style.Triggers></Style></Button.Style>
         </Button>
        </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-       <DataGridTextColumn Binding="{Binding Payment,StringFormat=N2}" Width="125" ElementStyle="{StaticResource Money}" HeaderStyle="{StaticResource NumericHeader}"><DataGridTextColumn.Header><TextBlock Text="Payment" ToolTip="Net credits to the selected account"/></DataGridTextColumn.Header></DataGridTextColumn>
-       <DataGridTextColumn Binding="{Binding Deposit,StringFormat=N2}" Width="125" ElementStyle="{StaticResource Money}" HeaderStyle="{StaticResource NumericHeader}"><DataGridTextColumn.Header><TextBlock Text="Deposit" ToolTip="Net debits to the selected account"/></DataGridTextColumn.Header></DataGridTextColumn>
-       <DataGridTextColumn Header="Balance" Binding="{Binding Balance,StringFormat=N2}" Width="145" ElementStyle="{StaticResource BalanceMoney}" HeaderStyle="{StaticResource NumericHeader}"/>
+       <DataGridTextColumn Binding="{Binding Debit,StringFormat=N2}" Width="112" ElementStyle="{StaticResource Money}" HeaderStyle="{StaticResource NumericHeader}"><DataGridTextColumn.Header><TextBlock Text="Debit" ToolTip="Debit to the selected account"/></DataGridTextColumn.Header></DataGridTextColumn>
+       <DataGridTextColumn Binding="{Binding Credit,StringFormat=N2}" Width="112" ElementStyle="{StaticResource Money}" HeaderStyle="{StaticResource NumericHeader}"><DataGridTextColumn.Header><TextBlock Text="Credit" ToolTip="Credit to the selected account"/></DataGridTextColumn.Header></DataGridTextColumn>
+       <DataGridTextColumn Header="Balance" Binding="{Binding Balance,StringFormat=N2}" Width="128" ElementStyle="{StaticResource BalanceMoney}" HeaderStyle="{StaticResource NumericHeader}"/>
       </DataGrid.Columns>
      </DataGrid>
      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False" Margin="30">
@@ -231,9 +345,14 @@
       <TextBlock Text="{Binding EmptyDescription,FallbackValue=Use Connections to open a book.}" Foreground="#748498" TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,0"/>
      </StackPanel>
     </Grid>
-    <Border Grid.Row="4" BorderBrush="#DCE3EA" BorderThickness="0,1,0,0" Background="#FAFBFD" Padding="18,12">
+    <Border Grid.Row="3" BorderBrush="#DCE3EA" BorderThickness="0,1,0,0" Background="#FAFBFD" Padding="18,8">
      <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Visible"/><Style.Triggers><DataTrigger Binding="{Binding Selected,FallbackValue={x:Null}}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
-     <StackPanel><DockPanel><ContentControl Content="{Binding Selected}" ContentTemplate="{StaticResource EntrySummaryTemplate}" Focusable="False" IsTabStop="False"/><TextBlock Text="{Binding Currency}" Margin="12,0,0,0" Foreground="#748498"/></DockPanel>
+     <StackPanel>
+      <DockPanel>
+       <TextBlock DockPanel.Dock="Right" AutomationProperties.AutomationId="SelectedJournalEntry" Text="{Binding Selected.EntryId,StringFormat=Entry #{0}}"
+                  Foreground="#516579" FontSize="11" VerticalAlignment="Center" Margin="12,0,0,0"/>
+       <ContentControl Content="{Binding Selected}" ContentTemplate="{StaticResource EntrySummaryTemplate}" Focusable="False" IsTabStop="False"/>
+      </DockPanel>
       <DataGrid x:Name="EntryDetails" ItemsSource="{Binding Details}" MaxHeight="180" Margin="0,6" Background="Transparent" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0" MinRowHeight="30" EnableRowVirtualization="True" EnableColumnVirtualization="True" ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.AutomationId="EntryDetails">
        <DataGrid.Style><Style TargetType="DataGrid" BasedOn="{StaticResource RegisterSelection}"><Style.Triggers>
         <DataTrigger Binding="{Binding LoadingDetails}" Value="True"><Setter Property="Visibility" Value="Hidden"/></DataTrigger>
@@ -255,12 +374,7 @@
         <DataGridTextColumn Header="Quantity" Binding="{Binding QuantityText}" Width="110" ElementStyle="{StaticResource Money}"/>
        </DataGrid.Columns>
       </DataGrid>
-      <TextBlock AutomationProperties.AutomationId="SelectedJournalEntry" Text="{Binding Selected.EntryId,StringFormat=Journal entry {0}}" Foreground="#748498" FontSize="11"/>
      </StackPanel>
-    </Border>
-    <Border Grid.Row="5" Background="#FFF4D9" Padding="14,8">
-     <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=Warning}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
-     <DockPanel><Button x:Name="DismissWarning" DockPanel.Dock="Right" Content="Dismiss" Click="DismissWarningClicked" AutomationProperties.AutomationId="DismissSessionWarning"/><TextBlock x:Name="Warning" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.AutomationId="SessionWarning"/></DockPanel>
     </Border>
    </Grid>
   </Grid>

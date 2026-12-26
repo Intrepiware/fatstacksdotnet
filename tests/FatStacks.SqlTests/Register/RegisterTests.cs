@@ -43,10 +43,14 @@ public sealed class RegisterTests
         var groceries = result.Rows.Single(x => x.Payee == "O'Brien [%_]");
         Assert.AreEqual("O'Brien [%_] — Groceries", groceries.SummaryText);
         Assert.AreEqual("Description only", result.Rows.Single(x => x.Payee is null).SummaryText);
-        var filtered = await service.ReadAsync(1, new(2026, 11, 21), "groceries");
-        Assert.HasCount(1, filtered.Rows);
-        Assert.AreEqual(groceries.Balance, filtered.Rows[0].Balance);
-        Assert.AreEqual(75m, filtered.CurrentBalance);
+        foreach (var (term, expected) in new[] { ("groceries", groceries), ("o'brien [%_]", groceries), ("AMERICAN EXPRESS", opening) })
+        {
+            var filtered = await service.ReadAsync(1, new(2026, 11, 21), term);
+            Assert.HasCount(1, filtered.Rows);
+            Assert.AreEqual(expected.LineId, filtered.Rows[0].LineId);
+            Assert.AreEqual(expected.Balance, filtered.Rows[0].Balance);
+            Assert.AreEqual(75m, filtered.CurrentBalance);
+        }
     }
     [TestMethod]
     public async Task WindowIncludesCutoffAndTodayWithOlderBalanceAndExcludesFuture()
@@ -79,9 +83,11 @@ public sealed class RegisterTests
         Assert.AreEqual(1075m, result.CurrentBalance);
         Assert.AreEqual(2, result.Rows.Count);
         Assert.AreEqual(new DateOnly(2026, 11, 18).AddDays(-89), result.Rows[0].Date);
-        Assert.AreEqual(100m, result.Rows[0].Deposit);
+        Assert.AreEqual(100m, result.Rows[0].Debit);
+        Assert.IsNull(result.Rows[0].Credit);
         Assert.AreEqual(1100m, result.Rows[0].Balance);
-        Assert.AreEqual(25m, result.Rows[1].Payment);
+        Assert.AreEqual(25m, result.Rows[1].Credit);
+        Assert.IsNull(result.Rows[1].Debit);
         Assert.AreEqual(1075m, result.Rows[1].Balance);
     }
     [TestMethod]

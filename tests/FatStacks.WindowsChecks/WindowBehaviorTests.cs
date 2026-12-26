@@ -33,6 +33,36 @@ public sealed class WindowBehaviorTests
     private const string GridStyles = "Assets/DataGridStyles.xaml";
 
     [STATestMethod]
+    [DataRow("+ New entry")]
+    [DataRow("_Save")]
+    public void PrimaryButtonCaptionUsesTheButtonForeground(string content)
+    {
+        var resources = new ResourceDictionary
+        {
+            Source = new Uri("/FatStacks.Desktop;component/Assets/CommandButtons.xaml", UriKind.Relative)
+        };
+        var button = new Button { Content = content, Style = (Style)resources["PrimaryButton"] };
+        var host = new Window { Content = button, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            host.Show();
+            Pump();
+            var border = (Border)VisualTreeHelper.GetChild(button, 0);
+            var presented = VisualTreeHelper.GetChild(border.Child, 0);
+            var caption = presented is AccessText ? (TextBlock)VisualTreeHelper.GetChild(presented, 0) : (TextBlock)presented;
+            Assert.AreEqual(BaseValueSource.Style,
+                DependencyPropertyHelper.GetValueSource(caption, TextBlock.ForegroundProperty).BaseValueSource,
+                "The caption needs a style that takes precedence over the application's default text style.");
+            Assert.AreEqual(Colors.White, ((SolidColorBrush)caption.Foreground).Color);
+
+            button.IsEnabled = false;
+            Pump();
+            Assert.AreEqual(((SolidColorBrush)button.Foreground).Color, ((SolidColorBrush)caption.Foreground).Color);
+        }
+        finally { host.Close(); }
+    }
+
+    [STATestMethod]
     [DataRow(1.0)]
     [DataRow(1.5)]
     public void EntryDetailRowFitsTheAccountButton(double scale)
@@ -272,25 +302,6 @@ public sealed class WindowBehaviorTests
         Pump();
         Assert.IsTrue(closed);
         Assert.IsNull(model.Sessions.Active);
-    }
-
-    [STATestMethod]
-    public void SessionWarningCanBeDismissed()
-    {
-        var model = Model();
-        var window = new MainWindow
-        {
-            Connections = model,
-            Startup = new() { Store = new MemoryStore(), Sessions = model.Sessions },
-            Sessions = model.Sessions
-        };
-        var warning = (TextBlock)window.FindName("Warning");
-        warning.Text = "SQL certificate trust is not verified.";
-        var dismiss = (Button)window.FindName("DismissWarning");
-        dismiss.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.AreEqual("", warning.Text);
-        window.Close();
-        Pump();
     }
 
     [STATestMethod]

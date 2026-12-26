@@ -4,6 +4,13 @@ namespace FatStacks.Desktop.ViewModels;
 
 internal static class JournalSaveNotice
 {
+    public static string Summarize(JournalSaveResult saved) => saved.ResetLineIds.Count switch
+    {
+        0 => "Entry saved.",
+        1 => "Entry saved · 1 reconciled line reset to Uncleared.",
+        var count => $"Entry saved · {count:N0} reconciled lines reset to Uncleared."
+    };
+
     public static string Describe(JournalSaveResult saved, IReadOnlyList<AccountRecord> accounts)
     {
         if (saved.ResetLineIds.Count == 0)

@@ -38,7 +38,8 @@ one book in each database, switch between them, and restart the application.
   The user can cancel a pending startup attempt and choose a connection (FR-003).
 - The connection dialog accepts server, database, authentication details, and a friendly name;
   it reports whether the supplied connection can be used without exposing a password (FR-002).
-- Opening “Personal” shows its name and book identity. Switching to “Test” clears Personal's
+- Opening “Personal” shows the book and profile names in the header and the Book ID in the
+  bottom-right Book & Connection popover. Switching to “Test” clears Personal's
   accounts, selections, and details before displaying Test's records (FR-003).
 - A failed switch leaves the application disconnected with a usable connection dialog and no
   writable records from the previous book. Cancelling before a switch begins leaves the
@@ -88,13 +89,13 @@ and known entries before and within the default 90-day window.
   class, debit/credit behavior, or existing entries (FR-007, FR-024).
 - The register opens to the last 90 calendar days through today in the book time zone. Its
   balances include earlier entries, including opening-balance entries (FR-010, FR-011).
-- Searching by description or counter-account narrows visible rows without changing the
+- Searching by payee, description, or counter-account narrows visible rows without changing the
   balances attached to the remaining rows (FR-011).
 - Selecting an entry displays every line, and following a counter-account link opens that
   account with the same entry selected when it falls in the current date window (FR-012).
-- In a bank register, a 25.00 credit appears as Payment 25.00 and a 100.00 debit as Deposit
-  100.00. A credit-card purchase appears as Payment in the card register; a card repayment
-  appears as Deposit. Entry details retain the actual debit/credit lines (FR-009).
+- In a bank register, a 25.00 credit appears under Credit and a 100.00 debit appears under
+  Debit. A credit-card purchase appears under Credit in the card register and a repayment
+  appears under Debit. The details and editor use the same Debit / Credit order (FR-009).
 - Refreshing after a change updates balances while preserving the selected account and entry
   when those records still exist (FR-012).
 
@@ -158,12 +159,12 @@ edit and delete them, restart, and compare balances with known expected results.
 - Editing an existing entry preserves its identity and unaffected line statuses. A conflicting
   external change is reported without overwriting the newer version (FR-017).
 - When editing an already-saved entry, changing a Cleared or Reconciling line's account or
-  monetary amount clears its C status to Uncleared, shows a yellow warning before Save, and
-  highlights each affected row's line number in bold amber. Both cues name or mark each
+  monetary amount clears its C status to Uncleared, shows an inline warning beside Add posting before Save, and
+  highlights each affected row's line number in amber. Both cues name or mark each
   affected line; if the original values are restored, the saved C status returns and both cues
   disappear.
-  After Save, the main register shows a dismissible confirmation of the lines reset to
-  Uncleared. Continue keeps the editor open and shows the reset result there (FR-023).
+  After Save, the register status strip shows how many lines reset to Uncleared and exposes
+  line details in a tooltip. Continue shows the same confirmation in the open editor (FR-023).
 - Delete shows the date, payee when present, description, and affected lines in a gray
   summary card. The payee and italic description share one wrapping line, with a separator
   only when both are present. Column headings directly introduce the postings, without a
@@ -286,7 +287,9 @@ opening quantity and carrying amount and transfer part of that holding between a
   and opening it. Stored credentials MUST be protected for the current user and redacted from
   routine displays and logs.
 - **FR-003**: Exactly one book/database context MAY be active at a time. The current friendly
-  name and book identity MUST be visible. Switching MUST discard prior loaded data and prevent
+  profile name and book name MUST be visible in the header. The bottom-right Book &
+  Connection popover MUST show both names, currency, time zone, active account count, and a
+  copyable Book ID. Switching MUST discard prior loaded data and prevent
   previous operations from updating the new context.
   After a profile successfully opens a compatible book, the application MUST remember its
   stable profile identity in the user's local configuration. On the next launch, it MUST
@@ -329,10 +332,9 @@ opening quantity and carrying amount and transfer part of that holding between a
   or Adapt in [the parity baseline](ui-parity.md). Each material departure MUST be documented
   with its reason and verification consequence before acceptance.
   The account register MUST display one row per journal entry line for the selected account and
-  retain Payment and Deposit columns: credits to the selected account appear as positive
-  Payments and debits as positive Deposits. Tooltips MUST explain this mapping. Entry details
-  and the editor MUST retain explicit Debit/Credit fields; persisted accounting values MUST NOT
-  change.
+  show Counter-Account, Debit, and Credit columns. Debit and Credit MUST show the positive
+  amount on the corresponding side of that posting, with the opposite cell blank. Entry details
+  and the editor MUST use the same Debit / Credit order. Persisted accounting values MUST NOT change.
   Register rows and the selected-entry summary MUST display the payee followed by the
   description in italic text when provided. Either field MUST display independently when
   the other is empty, with no empty separator.
@@ -343,7 +345,7 @@ opening quantity and carrying amount and transfer part of that holding between a
   89 days through today in the book time zone. Current and running balances MUST include all
   earlier applicable journal activity. Tree totals MUST include descendants without losing
   closed accounts' financial contributions.
-- **FR-011**: Search MUST match descriptions and counter-account names case-insensitively.
+- **FR-011**: Search MUST match payees, descriptions, and individual counter-account paths case-insensitively.
   Filtering MUST NOT change the running balances of retained rows. Equal-date entries MUST
   have a deterministic order that survives refresh and restart.
 - **FR-012**: Entry details MUST show every line and allow navigation to its account, including
@@ -443,12 +445,11 @@ opening quantity and carrying amount and transfer part of that holding between a
   currency, or security quantity MUST clear that line's C status to Uncleared with a visible
   explanation. Editing an unsaved new line before its initial save MUST NOT clear its chosen C
   status. The journal editor MUST warn before Save when an account or monetary edit to an
-  already-saved Cleared or Reconciling line resets it to Uncleared. The warning MUST name the
-  affected lines, highlight each affected row's line number in bold amber, and restore the
-  saved status and clear the warning if the original values are restored. After Save closes the
-  editor, the register MUST show a visible, dismissible confirmation that names the lines reset
-  to Uncleared. Continue MUST show the reset result in the open editor. Unchanged lines MUST
-  retain status.
+  already-saved Cleared or Reconciling line resets it to Uncleared. The inline warning MUST identify the affected line numbers and use amber line-number badges
+  with tooltips explaining the previous status and reset. Restoring the original values MUST
+  restore the saved status and clear the warning. Save MUST show a concise reset count in the
+  register's status strip without shifting the grid. Continue MUST show the count in the open
+  editor. Line details remain available in the message tooltip. Unchanged lines MUST retain status.
 - **FR-024**: The application’s code and database MUST represent accounting class, account type, UI group, currency, and security as separate concepts. The documentation MUST list all five accounting classes and the supported account types. It MUST explain that securities are instruments held within accounts, not a sixth accounting class.
 - **FR-025**: Phase 1 MUST support security definitions, opening quantities with explicit book-
   currency carrying amounts, and same-security transfers between holding accounts in the
@@ -477,7 +478,9 @@ opening quantity and carrying amount and transfer part of that holding between a
 
 - **FR-030**: While the desktop application remains single-user, connecting to SQL Server
   without TLS encryption, or with a self-signed or expired certificate, MUST show a visible
-  non-blocking warning identifying the condition. These conditions alone MUST NOT prevent
+  non-blocking warning identifying the condition. An amber indicator MUST remain visible while
+  the affected session is active, with warning text in the Book & Connection popover.
+  These conditions alone MUST NOT prevent
   connection or require confirmation. Use TLS when available. Authentication failures and
   other errors that prevent SQL access MUST still be reported; this policy does not guarantee
   that an otherwise unusable connection can succeed.

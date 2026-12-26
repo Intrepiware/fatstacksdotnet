@@ -9,6 +9,7 @@ public sealed class BookSession(ConnectionProfile profile, BookInfo book) : IDis
 {
     public ConnectionProfile Profile { get; } = profile;
     public BookInfo Book { get; private set; } = book;
+    public IReadOnlyList<string> Warnings { get; internal set; } = [];
     public void ApplySettings(string name, string currency, string timeZone) =>
         Book = Book with
         {
@@ -95,7 +96,10 @@ public sealed class BookSessionCoordinator
                 ExpectedBookIdentifier = opened.Value.StableIdentifier,
                 Settings = opened.Value.EffectiveSettings ?? profile.Settings
             };
-            Active = new(associated, opened.Value);
+            Active = new(associated, opened.Value)
+            {
+                Warnings = opened.Warnings ?? []
+            };
             SessionChanged?.Invoke(this, EventArgs.Empty);
             var loaded = await Profiles.LoadAsync(CancellationToken.None);
             string warning = "";
@@ -108,8 +112,9 @@ public sealed class BookSessionCoordinator
             }
             else
                 warning = "Book opened, but saved profiles could not be read. Startup preference was not saved.";
-            var warnings = (opened.Warnings ?? []).Concat(string.IsNullOrEmpty(warning) ? Array.Empty<string>() : [warning]).ToArray();
-            return OperationResult<BookSession>.Success(Active, warnings);
+            if (warning.Length > 0)
+                Active.Warnings = [.. Active.Warnings, warning];
+            return OperationResult<BookSession>.Success(Active, Active.Warnings);
         }
         catch (OperationCanceledException) { return OperationResult<BookSession>.Fail("Connection cancelled.", Outcome.Cancelled); }
         finally { transition.Release(); }

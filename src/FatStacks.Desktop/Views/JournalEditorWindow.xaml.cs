@@ -17,11 +17,13 @@ public partial class JournalEditorWindow : Window
     {
         get;
     }
-    public JournalEditorWindow(JournalEditorViewModel model)
+    public JournalEditorWindow(JournalEditorViewModel model, string? bookName = null)
     {
         Model = model;
         DataContext = model;
         InitializeComponent();
+        if (!string.IsNullOrEmpty(bookName))
+            Title = $"Journal entry — {bookName}";
         Model.CloseRequested += CloseRequested;
         Closed += (_, _) => Model.CloseRequested -= CloseRequested;
         Loaded += (_, _) => FocusDateInput();
@@ -31,8 +33,15 @@ public partial class JournalEditorWindow : Window
             picker.AddHandler(TextBox.TextChangedEvent, new TextChangedEventHandler(DateTextChanged));
         }
     }
-    private async void SwitchBook(object sender, RoutedEventArgs e) => await ChangeBook(false);
-    private async void DisconnectBook(object sender, RoutedEventArgs e) => await ChangeBook(true);
+    private async void BookShortcutPressed(object sender, KeyEventArgs e)
+    {
+        var modifiers = Keyboard.Modifiers;
+        var disconnect = e.Key == Key.D && modifiers == (ModifierKeys.Control | ModifierKeys.Shift);
+        if (Model.IsBusy || (!disconnect && (e.Key != Key.O || modifiers != ModifierKeys.Control)))
+            return;
+        e.Handled = true;
+        await ChangeBook(disconnect);
+    }
     private Task ChangeBook(bool disconnect) => Owner is MainWindow main
         ? main.ChangeBookFromEditorAsync(this, disconnect, Model.HasDraftChanges || rejectedDateText.Count > 0 ||
             Model.AccountingDateError.Length > 0 || Model.BankPostingDateError.Length > 0, async () => CanSave() && await Model.SaveAsync(false, closeAfterSave: false)) : Task.CompletedTask;
@@ -53,7 +62,7 @@ public partial class JournalEditorWindow : Window
     {
         if (sender is ContentControl { DataContext: JournalLineViewModel line } host && host.Content is null)
         {
-            var picker = new AccountComboBox(line.AccountPaths) { Padding = new Thickness(6, 4, 6, 4) };
+            var picker = new AccountComboBox(line.AccountPaths) { Height = 30 };
             picker.Bind(line);
             picker.SuggestionAccepted += (_, _) => picker.MoveToNextField();
             host.Content = picker;

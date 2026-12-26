@@ -39,11 +39,20 @@ internal sealed class AccountComboBox : UserControl
         this.accounts = accounts.Order(StringComparer.Ordinal).ToArray();
         Focusable = false;
         IsTabStop = false;
+        HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        VerticalContentAlignment = VerticalAlignment.Stretch;
         var layout = new Grid();
         layout.ColumnDefinitions.Add(new ColumnDefinition());
         layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
-        editor = new TextBox { VerticalContentAlignment = VerticalAlignment.Center, Background = System.Windows.Media.Brushes.White };
-        editor.SetBinding(Control.PaddingProperty, new Binding(nameof(Padding)) { Source = this });
+        editor = new TextBox
+        {
+            // The posting row supplies the height for both parts of the picker.
+            Height = double.NaN,
+            MinHeight = 0,
+            Padding = new Thickness(6, 4, 6, 4),
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Background = System.Windows.Media.Brushes.White
+        };
         var toggle = new Button { Content = "▾", Padding = new Thickness(0), Margin = new Thickness(0), Focusable = false, IsTabStop = false, ToolTip = "Show accounts" };
         System.Windows.Automation.AutomationProperties.SetName(toggle, "Show account suggestions");
         Grid.SetColumn(toggle, 1);

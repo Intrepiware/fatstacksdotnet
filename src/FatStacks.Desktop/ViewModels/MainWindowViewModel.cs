@@ -18,12 +18,12 @@ public enum RegisterReadState
     Idle, Loading, Loaded, Failed
 }
 
-public sealed class AccountNode(AccountRecord account, string path, decimal balance, string currency = "") : ObservableObject
+public sealed class AccountNode(AccountRecord account, string path, decimal balance) : ObservableObject
 {
     public AccountRecord Account { get; } = account;
     public bool IsAccount => true;
     public string Label => $"{Account.Name}{(Account.CloseDate is null ? "" : " (closed)")}";
-    public string BalanceLabel => $"{Balance:N2} {currency}";
+    public string BalanceLabel => Balance.ToString("N2");
     public bool IsNegative => Balance < 0;
     private bool isSelected; public bool IsSelected
     {
@@ -40,14 +40,22 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     public bool IsReconciling
     {
         get => reconciling;
-        private set => Set(ref reconciling, value);
+        private set
+        {
+            if (Set(ref reconciling, value))
+                NotifyStatus();
+        }
     }
 
     private string reconciliationError = "";
     public string ReconciliationError
     {
         get => reconciliationError;
-        private set => Set(ref reconciliationError, value);
+        private set
+        {
+            if (Set(ref reconciliationError, value))
+                NotifyStatus();
+        }
     }
 
     public async Task ReconcileAsync(RegisterRow row, byte target)
@@ -59,7 +67,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         try
         {
             ReconciliationError = "";
-            DismissSaveNotice();
+            SetSaveNotice(null);
             var result = await Reconciliation.SetAsync(new(row.EntryId, row.LineId, row.EntryVersion, row.LineVersion, target));
             if (!IsCurrent || AccountId != affectedAccount)
                 return;
@@ -128,7 +136,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             if (!IsCurrent || Selected?.EntryId != selected.EntryId)
                 return null;
             if (entry is null)
-                Status = "The selected entry no longer exists. Refresh the register.";
+                SetStatus("The selected entry no longer exists. Refresh the register.", isError: true);
             return entry;
         }
         catch (OperationCanceledException) { return null; }
@@ -136,7 +144,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         {
             DatabaseErrors.TraceFailure("JournalLoad", ex);
             if (IsCurrent && Selected?.EntryId == selected.EntryId)
-                Status = "Entry could not be loaded. Refresh and retry.";
+                SetStatus("Entry could not be loaded. Refresh and retry.", isError: true);
             return null;
         }
     }
@@ -157,9 +165,9 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         if (!IsCurrent)
             return;
         await RefreshAsync(saved.Entry.EntryId);
-        SaveNotice = saved.ResetLineIds.Count > 0 ? JournalSaveNotice.Describe(saved, accounts) : "";
+        if (IsCurrent)
+            SetSaveNotice(saved);
     }
-    public void DismissSaveNotice() => SaveNotice = "";
     public required IAccountService Accounts
     {
         private get; init;
@@ -188,7 +196,12 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     public ObservableCollection<AccountNode> Tree { get; } = [];
     public IReadOnlyList<object> VisibleTree { get; private set; } = [];
     public string GroupTitle => TabNames[GroupIndex].ToUpperInvariant();
-    public string AccountSummary => $"{accounts.Count:N0} accounts · {Currency}";
+    private int? activeAccountCount;
+    public int? ActiveAccountCount
+    {
+        get => activeAccountCount;
+        private set => Set(ref activeAccountCount, value);
+    }
     public ObservableCollection<RegisterRow> Rows { get; } = [];
     private ObservableCollection<EntryLine> details = [];
     public ObservableCollection<EntryLine> Details
@@ -230,19 +243,47 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
                 _ = ReadRegisterAsync(null, "RegisterSearch");
         }
     }
-    private string status = ""; public string Status
-    {
-        get => status; private set => Set(ref status, value);
-    }
-    private string saveNotice = ""; public string SaveNotice
-    {
-        get => saveNotice; private set
-        {
-            if (Set(ref saveNotice, value))
-                Changed(nameof(HasSaveNotice));
-        }
-    }
+    public string Status { get; private set; } = "";
+    public string SaveNotice { get; private set; } = "";
+    private string saveNoticeDetail = "";
+    private bool statusIsError;
     public bool HasSaveNotice => SaveNotice.Length > 0;
+    public string TransientStatus => IsReconciling ? "Saving status…"
+        : ReconciliationError.Length > 0 ? ReconciliationError
+        : Status.Length > 0 ? Status : SaveNotice;
+    public bool IsTransientError => !IsReconciling && (ReconciliationError.Length > 0 || statusIsError);
+    public bool IsTransientNotice => !IsReconciling && ReconciliationError.Length == 0 && Status.Length == 0 && HasSaveNotice;
+    public string TransientStatusDetail => IsTransientNotice ? saveNoticeDetail : TransientStatus;
+
+    private void SetStatus(string message, bool isError = false)
+    {
+        Status = message;
+        statusIsError = isError;
+        NotifyStatus();
+    }
+
+    private void SetSaveNotice(JournalSaveResult? saved)
+    {
+        if (saved is { ResetLineIds.Count: > 0 })
+        {
+            SaveNotice = JournalSaveNotice.Summarize(saved);
+            saveNoticeDetail = JournalSaveNotice.Describe(saved, accounts);
+        }
+        else
+        {
+            SaveNotice = "";
+            saveNoticeDetail = "";
+        }
+        NotifyStatus();
+    }
+
+    private void NotifyStatus()
+    {
+        Changed(nameof(TransientStatus));
+        Changed(nameof(TransientStatusDetail));
+        Changed(nameof(IsTransientError));
+        Changed(nameof(IsTransientNotice));
+    }
     private long? balanceAccountId;
     private decimal balance;
     public decimal Balance
@@ -279,8 +320,10 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             Set(ref readState, value);
             Changed(nameof(EmptyTitle));
             Changed(nameof(EmptyDescription));
+            Changed(nameof(ShownCount));
         }
     }
+    public string ShownCount => ReadState == RegisterReadState.Loaded ? $"{Rows.Count:N0} shown" : "";
     public string EmptyTitle => ReadState switch
     {
         RegisterReadState.Loading => "Loading transactions…",
@@ -349,7 +392,8 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             return;
         using var read = NewRead(ref load);
         ReconciliationError = "";
-        Status = "Loading accounts…";
+        SetSaveNotice(null);
+        SetStatus("Loading accounts…");
         try
         {
             var today = new BookCalendar(Session.Book.TimeZoneId).Today;
@@ -369,7 +413,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             accounts = loaded;
             balances = totals;
             Changed(nameof(Currency));
-            Changed(nameof(AccountSummary));
+            ActiveAccountCount = accounts.Count(account => account.CanPost(today, existingReference: false));
             accountId = refreshedAccount?.AccountId ?? accounts.FirstOrDefault()?.AccountId;
             Changed(nameof(AccountId));
             Changed(nameof(BalanceLabel));
@@ -389,7 +433,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             if (IsCurrent && !read.IsCancellationRequested)
             {
                 DatabaseErrors.TraceFailure("RegisterRefresh", ex);
-                Status = "Accounts could not be loaded. Check the connection and refresh.";
+                SetStatus("Accounts could not be loaded. Check the connection and refresh.", isError: true);
             }
         }
         finally { if (ReferenceEquals(load, read)) load = null; }
@@ -404,7 +448,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
                 parent = accounts.Single(x => x.AccountId == id).ParentAccountId;
         }
         var ordered = accounts.Where(x => included.Contains(x.AccountId)).OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToArray();
-        var nodes = ordered.ToDictionary(x => x.AccountId, x => new AccountNode(x, AccountCatalog.Path(x, accounts), balances.GetValueOrDefault(x.AccountId), Currency));
+        var nodes = ordered.ToDictionary(x => x.AccountId, x => new AccountNode(x, AccountCatalog.Path(x, accounts), balances.GetValueOrDefault(x.AccountId)));
         var roots = new List<AccountNode>();
         foreach (var account in ordered)
         {
@@ -527,6 +571,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         if (!IsCurrent)
             return;
         ReconciliationError = "";
+        SetSaveNotice(null);
         using var read = NewRead(ref searchRead);
         detailRead?.Cancel();
         // A replacement read may start after the prior read has cleared the grid.
@@ -546,14 +591,14 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             AccountTitle = "Transaction register";
             AccountPath = "Select an account to view its transactions";
             ReadState = RegisterReadState.Idle;
-            Status = accounts.Count == 0 ? "Create an account to start." : "Select an account here or choose another tab.";
+            SetStatus(accounts.Count == 0 ? "Create an account to start." : "Select an account here or choose another tab.");
             return;
         }
         var account = accounts.Single(x => x.AccountId == id);
         AccountTitle = account.Name;
         AccountPath = AccountCatalog.Path(account, accounts);
         ReadState = RegisterReadState.Loading;
-        Status = "Loading register…";
+        SetStatus("Loading register…");
         try
         {
             var result = await Register.ReadAsync(id, today, Search, read.Token);
@@ -562,7 +607,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             Balance = result.CurrentBalance;
             UpdateRegisterRows(result.Rows, keep, keepLine);
             ReadState = RegisterReadState.Loaded;
-            Status = $"{Rows.Count:N0} transactions shown";
+            SetStatus("");
         }
         catch (System.IO.InvalidDataException ex)
         {
@@ -592,7 +637,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     private void SetRegisterFailure(string message)
     {
         registerReadError = message;
-        Status = message;
+        SetStatus(message, isError: true);
         ReadState = RegisterReadState.Failed;
     }
 
@@ -623,7 +668,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             {
                 DatabaseErrors.TraceFailure("EntryDetailLoad", ex);
                 Details.Clear();
-                Status = "Entry details could not be loaded. Refresh to retry.";
+                SetStatus("Entry details could not be loaded. Refresh to retry.", isError: true);
             }
         }
         finally

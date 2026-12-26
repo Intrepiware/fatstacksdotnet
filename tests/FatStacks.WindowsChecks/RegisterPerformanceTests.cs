@@ -36,7 +36,7 @@ public sealed class RegisterPerformanceTests
 
         const string bankA = "Benchmark Bank A";
         const string bankB = "Benchmark Bank B";
-        var status = await desktop.WaitAsync("RegisterStatus");
+        var status = await desktop.WaitAsync("RegisterCount");
         var title = await desktop.WaitAsync("RegisterAccountTitle");
         await WaitForRowsAsync(6000);
         var selection = new List<double>();
@@ -87,7 +87,7 @@ public sealed class RegisterPerformanceTests
         Assert.IsEmpty(failures, string.Join(", ", failures));
 
         Task WaitForRowsAsync(int rows) => WaitForNameAsync(
-            status, $"{rows.ToString("N0", CultureInfo.CurrentCulture)} transactions shown");
+            status, $"{rows.ToString("N0", CultureInfo.CurrentCulture)} shown");
 
         void Report(string operation, List<double> timings)
         {

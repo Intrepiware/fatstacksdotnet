@@ -128,11 +128,12 @@ counter-account names, Payment, Deposit, running balance, and the line’s recon
 
 Return each selected-account posting and its Debit minus Credit movement. Calculate cumulative totals
 over the complete history through Today, ordered by AccountingDate, JournalEntryId, and LineOrder. Only then
-filter to Today minus 89 days through Today. Apply case-insensitive description/counter-account
-search after balance calculation. Escape LIKE metacharacters or use a literal substring operation.
+filter to Today minus 89 days through Today. Match payee, description, or each individual
+counter-account path case-insensitively after balance calculation. Escape LIKE metacharacters or use a literal substring operation.
 Do not omit zero-net rows. Use parameters for dates, account IDs, and search text.
 
-Positive net movement becomes Deposit; negative becomes positive Payment; zero leaves both blank.
+The existing procedure result retains its Deposit and Payment fields. Each row is a single
+posting with only one positive side, so these values map to Debit and Credit respectively.
 Each posting retains its individual status when several lines reference the same account. Details use
 an EF read to return every line, including lines for closed accounts. Tree totals batch direct
 account sums and add descendant contributions without dropping closed accounts.

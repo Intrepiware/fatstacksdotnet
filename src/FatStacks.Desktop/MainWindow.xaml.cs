@@ -1,11 +1,16 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Data;
 using System.Windows.Input;
 using FatStacks.Core.Connections;
 using FatStacks.Core.Calendar;
 using FatStacks.Core.Register;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
 using FatStacks.Desktop.ViewModels;
 using FatStacks.Desktop.Views;
 namespace FatStacks.Desktop;
@@ -36,10 +41,24 @@ public partial class MainWindow : Window
         Closed += (_, _) => { if (Sessions is not null) Sessions.SessionChanged -= SessionChanged; };
         CommandBindings.Add(new(ApplicationCommands.Open, (_, _) => ShowConnections()));
         PreviewKeyDown += MainWindowPreviewKeyDown;
+        PreviewMouseDown += (_, _) =>
+        {
+            if (BookInfoPopup.IsOpen && !InfoTrigger.IsMouseOver && !BookInfoCard.IsMouseOver)
+                CloseBookInfo();
+        };
+        Deactivated += (_, _) => CloseBookInfo();
+        BookInfoPopup.CustomPopupPlacementCallback = (popup, target, _) =>
+            [new(new Point(target.Width - popup.Width + BookInfoCard.Margin.Right, -popup.Height), PopupPrimaryAxis.Horizontal)];
         InputBindings.Add(new KeyBinding(ApplicationCommands.Open, new KeyGesture(Key.O, ModifierKeys.Control)));
     }
     private async void MainWindowPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && BookInfoPopup.IsOpen)
+        {
+            e.Handled = true;
+            CloseBookInfo(restoreFocus: true);
+            return;
+        }
         if (Keyboard.Modifiers == ModifierKeys.None && PostingRegister.IsKeyboardFocusWithin && !IsTyping())
         {
             if (e.Key is Key.Up or Key.Down && PostingRegister.Items.Count > 0)
@@ -69,7 +88,7 @@ public partial class MainWindow : Window
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
             e.Handled = true;
-            RegisterSearch.Focus();
+            FocusRegisterSearch();
         }
         else if (Keyboard.Modifiers == ModifierKeys.None && e.Key is Key.N or Key.E or Key.Delete && !IsTyping())
         {
@@ -87,6 +106,8 @@ public partial class MainWindow : Window
         }
     }
     private static bool IsTyping() => Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox;
+    private void SearchClicked(object sender, RoutedEventArgs e) => Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusRegisterSearch));
+    private void FocusRegisterSearch() => RegisterSearch.Focus();
     private async Task ShowJournalAsync(bool edit)
     {
         if (journalActionBusy || register is not { IsCurrent: true } current || Application.Current is not App app)
@@ -105,7 +126,7 @@ public partial class MainWindow : Window
             if (app.ResolveBook<JournalEditorViewModel>() is not { } editor)
                 return;
             editor.Initialize(entry, current.AccountRecords, current.Currency, new BookCalendar(Sessions.Active!.Book.TimeZoneId).Today, current.AccountId);
-            new JournalEditorWindow(editor) { Owner = this }.ShowDialog();
+            new JournalEditorWindow(editor, Sessions.Active!.Book.Name) { Owner = this }.ShowDialog();
             if (editor.LastSaved is { } saved)
                 await current.JournalSavedAsync(saved);
         }
@@ -126,7 +147,6 @@ public partial class MainWindow : Window
         finally { journalActionBusy = false; }
     }
     private async void NewJournalClicked(object sender, RoutedEventArgs e) => await ShowJournalAsync(false);
-    private void DismissSaveNoticeClicked(object sender, RoutedEventArgs e) => register?.DismissSaveNotice();
     private async void EditJournalClicked(object sender, RoutedEventArgs e) => await ShowJournalAsync(true);
     private async void DeleteJournalClicked(object sender, RoutedEventArgs e) => await DeleteJournalAsync();
     private void StatusFocused(object sender, KeyboardFocusChangedEventArgs e)
@@ -195,7 +215,7 @@ public partial class MainWindow : Window
             await Connections.LoadAsync();
             if (closingRequested)
                 return;
-            Status.Text = "Opening the last successful profile… Use Connections to cancel.";
+            SetConnectionStatus("Opening the last successful profile… Use Connections to cancel.");
             var result = await Startup.OpenLastAsync(cancellation.Token);
             if (closingRequested)
                 return;
@@ -203,11 +223,8 @@ public partial class MainWindow : Window
             if (closingRequested)
                 return;
             Render();
-            if (result is not null)
-            {
-                Status.Text = result.IsSuccess ? "Book opened." : result.Message;
-                Warning.Text = string.Join(Environment.NewLine, result.Warnings ?? []);
-            }
+            var startupError = Sessions.Active is null && result is { IsSuccess: false } ? result.Message : "";
+            SetConnectionStatus(startupError, isError: startupError.Length > 0);
             if (Sessions.Active is null)
                 ShowConnections();
         }
@@ -227,7 +244,6 @@ public partial class MainWindow : Window
         var dialog = new ConnectionWindow(Connections) { Owner = this };
         dialog.ShowDialog();
         Render();
-        Warning.Text = Connections.Warnings;
     }
     internal async Task ChangeBookFromEditorAsync(Window editor, bool disconnect, bool hasDraft, Func<Task<bool>> save)
     {
@@ -271,10 +287,8 @@ public partial class MainWindow : Window
         if (!ReferenceEquals(Sessions.Active, original))
             editor.Close();
         Render();
-        Warning.Text = Connections.Warnings;
     }
     private void ExitClicked(object sender, RoutedEventArgs e) => Close();
-    private void ConnectionsClicked(object sender, RoutedEventArgs e) => ShowConnections();
     private async void DisconnectClicked(object sender, RoutedEventArgs e)
     {
         await Sessions.DisconnectAsync(() => Task.FromResult(UnsavedDecision.Discard), () => Task.FromResult(true));
@@ -282,6 +296,8 @@ public partial class MainWindow : Window
     }
     private async void SessionChanged(object? sender, EventArgs e)
     {
+        CloseBookInfo();
+        SetConnectionStatus("");
         register?.Dispose();
         register = null;
         Workspace.DataContext = null;
@@ -309,7 +325,7 @@ public partial class MainWindow : Window
         // Opening details or selecting a larger split can shorten the rows viewport.
         if (e.NewSize.Height >= e.PreviousSize.Height || PostingRegister.SelectedItem is not RegisterRow selected)
             return;
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
             if (ReferenceEquals(PostingRegister.SelectedItem, selected))
                 PostingRegister.ScrollIntoView(selected);
@@ -363,20 +379,79 @@ public partial class MainWindow : Window
     private void Render()
     {
         var current = Sessions.Active;
-        BookTitle.Text = current is null ? "Connect to your book" : $"{Connections.ActiveProfileFriendlyName} — {current.Book.Name}";
-        BookIdentity.Text = current is null ? "" : $"Book {current.Book.StableIdentifier:D} · {current.Book.CurrencyCode} · {current.Book.TimeZoneId}";
+        BookTitle.Text = current?.Book.Name ?? "Connect to your book";
+        ProfileName.Text = Connections.ActiveProfileFriendlyName ?? "";
+        ProfilePill.Visibility = current is null ? Visibility.Collapsed : Visibility.Visible;
+        BookIdentity.Text = current?.Book.StableIdentifier.ToString("D") ?? "";
+        BookCurrencyAndZone.Text = current is null ? "" : $"{current.Book.CurrencyCode} · {current.Book.TimeZoneId}";
+        Warning.Text = string.Join(Environment.NewLine + Environment.NewLine, current?.Warnings ?? []);
+        ConnectionWarning.Visibility = Warning.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        InfoTrigger.IsEnabled = current is not null;
         Title = current is null ? "Fat Stacks.NET" : $"{current.Book.Name} — Fat Stacks.NET";
         NewJournalButton.IsEnabled = current is not null;
-        EditJournalButton.IsEnabled = current is not null;
-        DeleteJournalButton.IsEnabled = current is not null;
-        AccountSetupButton.IsEnabled = current is not null;
+        BookMenu.IsEnabled = current is not null;
         ReloadButton.IsEnabled = current is not null;
+        RegisterSearch.IsEnabled = current is not null;
         DisconnectButton.IsEnabled = current is not null;
-        Status.Text = current is null ? "Disconnected. Choose a connection." : "Book connected.";
-        if (current is null)
-            Warning.Text = "";
     }
-    private void DismissWarningClicked(object sender, RoutedEventArgs e) => Warning.Text = "";
+
+    private void SetConnectionStatus(string message, bool isError = false)
+    {
+        Status.Tag = isError;
+        Status.Text = message;
+        AnnounceStatus(Status);
+    }
+
+    private void StatusUpdated(object sender, DataTransferEventArgs e) => AnnounceStatus((TextBlock)sender);
+
+    private static void AnnounceStatus(TextBlock status)
+    {
+        if (status.IsVisible && status.Text.Length > 0 && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+            UIElementAutomationPeer.CreatePeerForElement(status)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+    }
+
+    private void BookInfoOpened(object? sender, EventArgs e)
+    {
+        CopyBookIdButton.Content = "Copy";
+        AutomationProperties.SetName(CopyBookIdButton, "Copy Book ID");
+        CloseBookInfoButton.Focus();
+    }
+
+    private void BookInfoPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+            return;
+        e.Handled = true;
+        CloseBookInfo(restoreFocus: true);
+    }
+
+    private void CloseBookInfoClicked(object sender, RoutedEventArgs e) => CloseBookInfo(restoreFocus: true);
+
+    private void CloseBookInfo(bool restoreFocus = false)
+    {
+        if (!BookInfoPopup.IsOpen)
+            return;
+        BookInfoPopup.SetCurrentValue(Popup.IsOpenProperty, false);
+        if (restoreFocus)
+            InfoTrigger.Focus();
+    }
+
+    private void CopyBookIdClicked(object sender, RoutedEventArgs e)
+    {
+        if (BookIdentity.Text.Length == 0)
+            return;
+        try
+        {
+            Clipboard.SetText(BookIdentity.Text);
+            CopyBookIdButton.Content = "Copied";
+            AutomationProperties.SetName(CopyBookIdButton, "Book ID copied");
+        }
+        catch (ExternalException)
+        {
+            CopyBookIdButton.Content = "Retry";
+            AutomationProperties.SetName(CopyBookIdButton, "Clipboard unavailable. Retry copying the Book ID.");
+        }
+    }
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
@@ -396,7 +471,7 @@ public partial class MainWindow : Window
         if (!result.IsSuccess)
         {
             closingRequested = false;
-            Status.Text = result.Message;
+            SetConnectionStatus(result.Message, isError: true);
             return;
         }
         shuttingDown = true;
