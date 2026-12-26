@@ -44,6 +44,8 @@ Closing a dialog must not close its owner or save its draft.
 Retain the account rail, group tabs, split layout, dense alternating register rows, details area,
 and default/minimum sizes from P01–P10. Show explicit currency. Preserve valid selection by
 account and entry ID after refresh. Cancel obsolete searches and reject previous-session results.
+Extend each account row's click target and selection highlight to the right edge of the rail
+viewport. Keep the expand/collapse control separate from account selection.
 Keep the UI responsive during reads and writes. Use File for Connections, Disconnect, and Exit,
 Entry for New, Edit, and Delete, View for Reload and Search, and Book for account and security
 setup, holdings, and book settings. Put register shortcuts beside Last 90 days, the shown count,

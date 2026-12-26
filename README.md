@@ -48,6 +48,17 @@ The application expects stored schema version 2. Existing version 1 books requir
 fatal to that connection attempt. The connection dialog remains available. Opening never
 initializes or upgrades a schema. Use explicit maintenance for later schema changes.
 
+### Upgrade an existing book
+
+Close all FatStacks clients before deploying schema changes. Use the version-specific
+maintenance instructions in the [release guide](docs/releases/phase-1.md) with the packaged
+database files and a separate identity with schema deployment privileges. The guide includes
+the grate command and post-deployment checks for the current v1-to-v2 upgrade. Keep maintenance
+credentials out of command arguments and logs; use a secure local invocation method. Verify the
+migration history, runtime grants, and stored schema version before opening the updated app.
+Opening a book never applies migrations. For package-specific details and recovery limits, see
+the [database deployment guide](database/README.md).
+
 ### Verify the first entry in a synthetic book
 
 Before launching, use a fresh PowerShell session and isolate settings for the entire exercise.

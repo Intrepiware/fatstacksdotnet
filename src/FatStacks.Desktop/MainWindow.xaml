@@ -12,6 +12,8 @@
     <ResourceDictionary Source="Assets/FluentIcons.xaml"/>
     <ResourceDictionary Source="Assets/CommandButtons.xaml"/>
    </ResourceDictionary.MergedDictionaries>
+   <SolidColorBrush x:Key="MainSecondaryText" Color="#40556A"/>
+   <SolidColorBrush x:Key="AccountText" Color="#172B40"/>
    <Style x:Key="RegisterSelection" TargetType="DataGrid">
     <Style.Resources>
      <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#DDEBFA"/>
@@ -21,11 +23,11 @@
     </Style.Resources>
    </Style>
    <Style x:Key="BookInfoLabel" TargetType="TextBlock">
-    <Setter Property="Foreground" Value="#516579"/>
+    <Setter Property="Foreground" Value="{StaticResource MainSecondaryText}"/>
     <Setter Property="Margin" Value="0,3,10,3"/>
    </Style>
    <Style TargetType="DataGridColumnHeader">
-    <Setter Property="Background" Value="#F2F5F8"/><Setter Property="Foreground" Value="#41566B"/><Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Background" Value="#F2F5F8"/><Setter Property="Foreground" Value="{StaticResource MainSecondaryText}"/><Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Padding" Value="8,7"/><Setter Property="BorderBrush" Value="#DCE3EA"/><Setter Property="BorderThickness" Value="0,0,1,1"/>
    </Style>
    <Style x:Key="StatusCell" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
@@ -95,7 +97,7 @@
     </Style.Triggers>
    </Style>
    <Style x:Key="AccountTabStyle" TargetType="TabItem">
-    <Setter Property="Foreground" Value="#748498"/>
+    <Setter Property="Foreground" Value="{StaticResource MainSecondaryText}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
      <Border x:Name="TabBorder" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3" Padding="0,8,0,6" MinHeight="44">
       <Path x:Name="Icon" Data="{TemplateBinding Tag}" Fill="{TemplateBinding Foreground}" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -107,14 +109,64 @@
      </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
    </Style>
+   <Style x:Key="AccountTreeItemStyle" TargetType="TreeViewItem">
+    <Setter Property="IsExpanded" Value="True"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+     <Setter.Value>
+      <ControlTemplate TargetType="TreeViewItem">
+       <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Border x:Name="AccountRow" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" SnapsToDevicePixels="True">
+         <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <ToggleButton x:Name="Expander" IsChecked="{Binding IsExpanded,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}"
+                        Focusable="False" IsTabStop="False" ClickMode="Press" AutomationProperties.Name="Expand or collapse">
+           <ToggleButton.Template>
+            <ControlTemplate TargetType="ToggleButton">
+             <Border Background="Transparent">
+              <Path x:Name="Chevron" Data="M 0,0 L 4,4 L 0,8" Stroke="{StaticResource MainSecondaryText}" StrokeThickness="1.5"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"/>
+             </Border>
+             <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+               <Setter TargetName="Chevron" Property="RenderTransform"><Setter.Value><RotateTransform Angle="90"/></Setter.Value></Setter>
+              </Trigger>
+             </ControlTemplate.Triggers>
+            </ControlTemplate>
+           </ToggleButton.Template>
+          </ToggleButton>
+          <ContentPresenter x:Name="PART_Header" Grid.Column="1" ContentSource="Header" Margin="4,5,8,5"/>
+         </Grid>
+        </Border>
+        <ItemsPresenter x:Name="ItemsHost" Grid.Row="1" Margin="18,0,0,0"/>
+       </Grid>
+       <ControlTemplate.Triggers>
+        <Trigger Property="HasItems" Value="False"><Setter TargetName="Expander" Property="Visibility" Value="Hidden"/></Trigger>
+        <Trigger Property="IsExpanded" Value="False"><Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed"/></Trigger>
+        <Trigger SourceName="AccountRow" Property="IsMouseOver" Value="True"><Setter TargetName="AccountRow" Property="Background" Value="#E5EFF8"/></Trigger>
+        <Trigger Property="IsSelected" Value="True"><Setter TargetName="AccountRow" Property="Background" Value="#FFE5AC"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="AccountRow" Property="BorderBrush" Value="#225B88"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate>
+     </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+     <DataTrigger Binding="{Binding IsAccount}" Value="True">
+      <Setter Property="IsSelected" Value="{Binding IsSelected,Mode=TwoWay}"/>
+      <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
+      <Setter Property="ToolTip" Value="{Binding Path}"/>
+     </DataTrigger>
+    </Style.Triggers>
+   </Style>
    <HierarchicalDataTemplate DataType="{x:Type vm:AccountGroup}" ItemsSource="{Binding Children}">
-    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+    <TextBlock Text="{Binding Name}" Foreground="{StaticResource AccountText}" FontWeight="SemiBold"/>
    </HierarchicalDataTemplate>
    <HierarchicalDataTemplate DataType="{x:Type vm:AccountNode}" ItemsSource="{Binding Children}">
-    <StackPanel ToolTip="{Binding Path}">
-     <TextBlock Text="{Binding Label}"/>
-     <TextBlock Text="{Binding BalanceLabel}" FontSize="11" Margin="0,2,0,0">
-      <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#748498"/><Style.Triggers><DataTrigger Binding="{Binding IsNegative}" Value="True"><Setter Property="Foreground" Value="#B42318"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+    <StackPanel>
+     <TextBlock Text="{Binding Label}" Foreground="{StaticResource AccountText}"/>
+     <TextBlock Text="{Binding BalanceLabel}" FontSize="12" Margin="0,2,0,0">
+      <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource MainSecondaryText}"/><Style.Triggers><DataTrigger Binding="{Binding IsNegative}" Value="True"><Setter Property="Foreground" Value="#8C1D16"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
      </TextBlock>
     </StackPanel>
    </HierarchicalDataTemplate>
@@ -122,6 +174,18 @@
  </Window.Resources>
  <DockPanel>
   <Menu DockPanel.Dock="Top" Background="#F7F9FB" Padding="6,2">
+   <Menu.Resources>
+    <Style TargetType="MenuItem">
+     <Style.Triggers>
+      <Trigger Property="Role" Value="SubmenuItem">
+       <Setter Property="MinWidth" Value="215"/>
+       <Setter Property="MinHeight" Value="30"/>
+       <Setter Property="Padding" Value="7,6"/>
+      </Trigger>
+     </Style.Triggers>
+    </Style>
+    <Style TargetType="Separator"><Setter Property="Margin" Value="0,4"/></Style>
+   </Menu.Resources>
    <MenuItem Header="_File" AutomationProperties.AutomationId="FileMenu">
     <MenuItem Header="_Connections…" Command="Open" InputGestureText="Ctrl+O" AutomationProperties.AutomationId="Connections"/>
     <MenuItem x:Name="DisconnectButton" Header="_Disconnect" Click="DisconnectClicked" IsEnabled="False" AutomationProperties.AutomationId="Disconnect"/>
@@ -149,14 +213,14 @@
    <Grid VerticalAlignment="Center" HorizontalAlignment="Left">
     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <TextBlock Text="FAT STACKS.NET" FontSize="11" FontWeight="Bold" Foreground="#516579"/>
-     <TextBlock Text="/" Foreground="#748498" Margin="10,0"/>
+     <TextBlock Text="FAT STACKS.NET" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MainSecondaryText}"/>
+     <TextBlock Text="/" Foreground="{StaticResource MainSecondaryText}" Margin="10,0"/>
     </StackPanel>
     <TextBlock Grid.Column="1" x:Name="BookTitle" Text="Connect to your book" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
                TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="ActiveBook" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
     <Border Grid.Column="2" x:Name="ProfilePill" Background="#EEF3F8" BorderBrush="#DCE3EA" BorderThickness="1"
             CornerRadius="10" Padding="8,1" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" MaxWidth="260">
-     <TextBlock x:Name="ProfileName" Foreground="#41566B" FontSize="11" TextTrimming="CharacterEllipsis"
+     <TextBlock x:Name="ProfileName" Foreground="{StaticResource MainSecondaryText}" FontSize="11" TextTrimming="CharacterEllipsis"
                 ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" AutomationProperties.AutomationId="ActiveProfile"/>
     </Border>
    </Grid>
@@ -167,7 +231,7 @@
     <TextBlock x:Name="Status" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" AutomationProperties.AutomationId="MainStatus"
                AutomationProperties.LiveSetting="Polite">
-     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#516579"/><Style.Triggers>
+     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource MainSecondaryText}"/><Style.Triggers>
       <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="True"><Setter Property="Foreground" Value="#B42318"/></DataTrigger>
      </Style.Triggers></Style></TextBlock.Style>
     </TextBlock>
@@ -178,7 +242,7 @@
      <TextBlock.Style>
       <Style TargetType="TextBlock">
        <Setter Property="Visibility" Value="Collapsed"/>
-       <Setter Property="Foreground" Value="#516579"/>
+       <Setter Property="Foreground" Value="{StaticResource MainSecondaryText}"/>
        <Style.Triggers>
         <DataTrigger Binding="{Binding Text,ElementName=Status}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
         <DataTrigger Binding="{Binding DataContext.IsTransientNotice,ElementName=Workspace}" Value="True"><Setter Property="Foreground" Value="#945800"/></DataTrigger>
@@ -191,7 +255,7 @@
                   IsChecked="{Binding IsOpen,ElementName=BookInfoPopup,Mode=TwoWay}" AutomationProperties.AutomationId="BookInfo">
      <ToggleButton.Style>
       <Style TargetType="ToggleButton">
-       <Setter Property="Content" Value="ⓘ"/><Setter Property="Background" Value="#F7F9FB"/><Setter Property="BorderBrush" Value="#DCE3EA"/><Setter Property="Foreground" Value="#516579"/>
+       <Setter Property="Content" Value="ⓘ"/><Setter Property="Background" Value="#F7F9FB"/><Setter Property="BorderBrush" Value="#DCE3EA"/><Setter Property="Foreground" Value="{StaticResource MainSecondaryText}"/>
        <Setter Property="AutomationProperties.Name" Value="Book and connection information"/>
        <Setter Property="ToolTip" Value="Book and connection information"/>
        <Style.Triggers>
@@ -254,14 +318,11 @@
      <TabItem Header="Loans Payable" ToolTip="Loans Payable" AutomationProperties.Name="Loans Payable"><TabItem.Style><Style TargetType="TabItem" BasedOn="{StaticResource AccountTabStyle}"><Setter Property="Tag" Value="{StaticResource LoansPayableRegular}"/><Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Tag" Value="{StaticResource LoansPayableFilled}"/></Trigger></Style.Triggers></Style></TabItem.Style></TabItem>
      <TabItem Header="Other" ToolTip="Other" AutomationProperties.Name="Other"><TabItem.Style><Style TargetType="TabItem" BasedOn="{StaticResource AccountTabStyle}"><Setter Property="Tag" Value="{StaticResource OtherRegular}"/><Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Tag" Value="{StaticResource OtherFilled}"/></Trigger></Style.Triggers></Style></TabItem.Style></TabItem>
     </TabControl>
-    <Border DockPanel.Dock="Top" Padding="18,14,18,12"><TextBlock Text="{Binding GroupTitle,FallbackValue=BANKS}" Foreground="#748498" FontWeight="SemiBold" FontSize="11"/></Border>
+    <Border DockPanel.Dock="Top" Padding="18,14,18,12"><TextBlock Text="{Binding GroupTitle,FallbackValue=BANKS}" Foreground="{StaticResource MainSecondaryText}" FontWeight="SemiBold" FontSize="11"/></Border>
     <Grid>
-     <TreeView x:Name="AccountTree" ItemsSource="{Binding VisibleTree}" SelectedItemChanged="AccountChanged" BorderThickness="0" Background="Transparent" Padding="8,0,8,12" ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.AutomationId="AccountTree">
-      <TreeView.ItemContainerStyle><Style TargetType="TreeViewItem"><Setter Property="Padding" Value="5,6"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="IsExpanded" Value="True"/>
-       <Style.Triggers><DataTrigger Binding="{Binding IsAccount}" Value="True"><Setter Property="IsSelected" Value="{Binding IsSelected,Mode=TwoWay}"/><Setter Property="AutomationProperties.Name" Value="{Binding Label}"/></DataTrigger><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#F5A623"/><Setter Property="Foreground" Value="#23384E"/></Trigger></Style.Triggers>
-      </Style></TreeView.ItemContainerStyle>
-     </TreeView>
-     <TextBlock Text="No accounts in this group." Foreground="#748498" TextWrapping="Wrap" Margin="18,8" VerticalAlignment="Top" IsHitTestVisible="False">
+     <TreeView x:Name="AccountTree" ItemsSource="{Binding VisibleTree}" ItemContainerStyle="{StaticResource AccountTreeItemStyle}" SelectedItemChanged="AccountChanged"
+               BorderThickness="0" Background="Transparent" Padding="8,0,0,12" ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.AutomationId="AccountTree"/>
+     <TextBlock Text="No accounts in this group." Foreground="{StaticResource MainSecondaryText}" TextWrapping="Wrap" Margin="18,8" VerticalAlignment="Top" IsHitTestVisible="False">
       <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Tree.Count,FallbackValue=0}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
      </TextBlock>
     </Grid>
@@ -271,8 +332,8 @@
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Border Padding="18,12" BorderBrush="#DFE6EC" BorderThickness="0,0,0,1">
      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel Margin="0,0,16,0"><TextBlock AutomationProperties.AutomationId="RegisterAccountTitle" Text="{Binding AccountTitle,FallbackValue=Transaction register}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding AccountPath,FallbackValue=Select an account to view its transactions}" Foreground="#748498" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
-      <StackPanel Grid.Column="1" HorizontalAlignment="Right"><TextBlock Text="CURRENT BALANCE" FontSize="10" Foreground="#748498" HorizontalAlignment="Right"/><TextBlock Text="{Binding BalanceLabel,FallbackValue=—}" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0" TextAlignment="Right" Typography.NumeralAlignment="Tabular" AutomationProperties.AutomationId="CurrentBalance"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#23384E"/><Style.Triggers><DataTrigger Binding="{Binding IsBalanceNegative}" Value="True"><Setter Property="Foreground" Value="#B42318"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel>
+      <StackPanel Margin="0,0,16,0"><TextBlock AutomationProperties.AutomationId="RegisterAccountTitle" Text="{Binding AccountTitle,FallbackValue=Transaction register}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding AccountPath,FallbackValue=Select an account to view its transactions}" Foreground="{StaticResource MainSecondaryText}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+      <StackPanel Grid.Column="1" HorizontalAlignment="Right"><TextBlock Text="CURRENT BALANCE" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MainSecondaryText}" HorizontalAlignment="Right"/><TextBlock Text="{Binding BalanceLabel,FallbackValue=—}" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0" TextAlignment="Right" Typography.NumeralAlignment="Tabular" AutomationProperties.AutomationId="CurrentBalance"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#23384E"/><Style.Triggers><DataTrigger Binding="{Binding IsBalanceNegative}" Value="True"><Setter Property="Foreground" Value="#B42318"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel>
      </Grid>
     </Border>
     <Border Grid.Row="1" Background="#F2F5F8" Padding="12,5" BorderBrush="#DCE3EA" BorderThickness="0,0,0,1">
@@ -301,13 +362,13 @@
        <Border Background="#F8EDD3" BorderBrush="#E7D5A9" BorderThickness="1" CornerRadius="4" Padding="8,3" VerticalAlignment="Center">
         <TextBlock Text="Last 90 days"/>
        </Border>
-       <TextBlock Grid.Column="1" Text="{Binding ShownCount}" FontSize="12" Foreground="#516579"
+       <TextBlock Grid.Column="1" Text="{Binding ShownCount}" FontSize="12" Foreground="{StaticResource MainSecondaryText}"
                   Margin="8,0" VerticalAlignment="Center" AutomationProperties.AutomationId="RegisterCount"/>
        <Grid Grid.Column="2">
         <TextBox x:Name="RegisterSearch" Text="{Binding Search,UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" Height="30" MinHeight="30"
                  VerticalContentAlignment="Center" Padding="7,2" BorderBrush="#CFD8E1" IsEnabled="False"
                  ToolTip="Search payees, descriptions, and counter-accounts (Ctrl+F)" AutomationProperties.Name="Search transactions" AutomationProperties.AutomationId="RegisterSearch"/>
-        <TextBlock Text="Search…" Foreground="#516579" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+        <TextBlock Text="Search…" Foreground="{StaticResource MainSecondaryText}" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
          <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
           <DataTrigger Binding="{Binding Text,ElementName=RegisterSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
          </Style.Triggers></Style></TextBlock.Style>
@@ -342,7 +403,7 @@
      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False" Margin="30">
       <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Rows.Count,FallbackValue=0}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
       <TextBlock Text="{Binding EmptyTitle,FallbackValue=Connect to your book}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-      <TextBlock Text="{Binding EmptyDescription,FallbackValue=Use Connections to open a book.}" Foreground="#748498" TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,0"/>
+      <TextBlock Text="{Binding EmptyDescription,FallbackValue=Use Connections to open a book.}" Foreground="{StaticResource MainSecondaryText}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,0"/>
      </StackPanel>
     </Grid>
     <Border Grid.Row="3" BorderBrush="#DCE3EA" BorderThickness="0,1,0,0" Background="#FAFBFD" Padding="18,8">
@@ -350,7 +411,7 @@
      <StackPanel>
       <DockPanel>
        <TextBlock DockPanel.Dock="Right" AutomationProperties.AutomationId="SelectedJournalEntry" Text="{Binding Selected.EntryId,StringFormat=Entry #{0}}"
-                  Foreground="#516579" FontSize="11" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                  Foreground="{StaticResource MainSecondaryText}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"/>
        <ContentControl Content="{Binding Selected}" ContentTemplate="{StaticResource EntrySummaryTemplate}" Focusable="False" IsTabStop="False"/>
       </DockPanel>
       <DataGrid x:Name="EntryDetails" ItemsSource="{Binding Details}" MaxHeight="180" Margin="0,6" Background="Transparent" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0" MinRowHeight="30" EnableRowVirtualization="True" EnableColumnVirtualization="True" ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.AutomationId="EntryDetails">

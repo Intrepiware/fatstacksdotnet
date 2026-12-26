@@ -33,6 +33,43 @@ public sealed class WindowBehaviorTests
     private const string GridStyles = "Assets/DataGridStyles.xaml";
 
     [STATestMethod]
+    public void NestedAccountRowIsClickableAtTheRightEdgeOfTheRail()
+    {
+        var window = new MainWindow { Connections = null!, Startup = null!, Sessions = null! };
+        var tree = (TreeView)window.FindName("AccountTree");
+        ((Panel)tree.Parent).Children.Remove(tree);
+        tree.Resources.MergedDictionaries.Add(window.Resources);
+        var parent = new AccountNode(new(1, 1, null, "Interest", 10, 5, new(2000, 1, 1), null), "Interest", 0);
+        var account = new AccountNode(new(2, 1, 1, "Checking", 10, 5, new(2000, 1, 1), null), "Interest:Checking", 0);
+        parent.Children.Add(account);
+        var group = new AccountGroup(10, "Income", [parent]);
+        tree.ItemsSource = new[] { group };
+
+        var host = new Window { Content = tree, Width = 275, Height = 260, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            host.Show();
+            Pump();
+            var groupItem = (TreeViewItem)tree.ItemContainerGenerator.ContainerFromItem(group);
+            var parentItem = (TreeViewItem)groupItem.ItemContainerGenerator.ContainerFromItem(parent);
+            var accountItem = (TreeViewItem)parentItem.ItemContainerGenerator.ContainerFromItem(account);
+            var row = (Border)accountItem.Template.FindName("AccountRow", accountItem);
+            var right = row.TranslatePoint(new Point(row.ActualWidth, 0), tree).X;
+            Assert.AreEqual(tree.ActualWidth, right, 1.0);
+            var clickPoint = row.TranslatePoint(new Point(row.ActualWidth - 3, row.ActualHeight / 2), tree);
+            var hit = tree.InputHitTest(clickPoint) as Visual;
+            Assert.IsNotNull(hit);
+            Assert.IsTrue(ReferenceEquals(hit, row) || row.IsAncestorOf(hit), "The blank right side must hit the account row.");
+
+            account.IsSelected = true;
+            Pump();
+            Assert.AreSame(account, tree.SelectedItem);
+            Assert.AreNotEqual(Colors.Transparent, ((SolidColorBrush)row.Background).Color);
+        }
+        finally { host.Close(); }
+    }
+
+    [STATestMethod]
     [DataRow("+ New entry")]
     [DataRow("_Save")]
     public void PrimaryButtonCaptionUsesTheButtonForeground(string content)
