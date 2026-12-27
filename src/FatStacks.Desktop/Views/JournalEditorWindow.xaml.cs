@@ -40,11 +40,18 @@ public partial class JournalEditorWindow : Window
         if (Model.IsBusy || (!disconnect && (e.Key != Key.O || modifiers != ModifierKeys.Control)))
             return;
         e.Handled = true;
-        await ChangeBook(disconnect);
+        if (Owner is not MainWindow main)
+            return;
+
+        // PreviewKeyDown runs before a date picker commits typed text on focus loss.
+        if ((AccountingDateInput.IsKeyboardFocusWithin || BankDateInput.IsKeyboardFocusWithin) && !PayeeInput.Focus())
+            return;
+
+        var hasDraft = Model.HasDraftChanges || rejectedDateText.Count > 0 ||
+            Model.AccountingDateError.Length > 0 || Model.BankPostingDateError.Length > 0;
+        await main.ChangeBookFromEditorAsync(this, disconnect, hasDraft,
+            async () => CanSave() && await Model.SaveAsync(false, closeAfterSave: false));
     }
-    private Task ChangeBook(bool disconnect) => Owner is MainWindow main
-        ? main.ChangeBookFromEditorAsync(this, disconnect, Model.HasDraftChanges || rejectedDateText.Count > 0 ||
-            Model.AccountingDateError.Length > 0 || Model.BankPostingDateError.Length > 0, async () => CanSave() && await Model.SaveAsync(false, closeAfterSave: false)) : Task.CompletedTask;
     private void CloseRequested(object? sender, EventArgs e)
     {
         if (!Model.IsBusy)
