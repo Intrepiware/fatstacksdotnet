@@ -190,3 +190,25 @@ Both names and underlines fit. Active and inactive selection remained readable.
 Keyboard focus was visible, and Enter and click preserved entry identity in both directions.
 The [focused Windows run](acceptance.md#phase-24-execution) verified geometry at both scales, UI Automation name and ID, and closed-account navigation. The broader
 comparisons above remain subject to the recorded owner deferrals.
+
+## Option 01 desktop redesign verification
+
+The earlier parity observations were made before Option 01. The redesigned window and dialog
+need an interactive Windows run to verify rendering, resizing, and focus.
+
+1. Open a synthetic book at 100% and 150% display scaling. Check the compact header, four menus,
+   command bar, and split layout at the default and minimum window sizes. Use N, E, Delete,
+   F5, and Ctrl+F, then exercise the corresponding menu commands. Verify search focus and that
+   typing N, E, or Delete in search does not act on an entry.
+2. Enter a bank payment and a credit-card purchase or repayment. Compare Debit and Credit to the
+   journal postings. Search by payee only and verify the result count and unchanged running
+   balance. Select an entry and check its ID, account links, and both C columns for clipping.
+3. Open a profile that yields a SQL warning. Check the amber button, warning text, current metadata,
+   and copied Book ID. Close the card using Close, the trigger, an outside click, and Escape.
+   Try a connection test for another profile and close the connection dialog. Reopen the card
+   and verify it still describes the active profile.
+4. Edit a cleared posting. Check the inline reset pill and the line-number and C tooltips, then
+   restore the original amount and check that the pill clears. Edit again and verify the reset
+   result after both Save and Continue. Compare the register grid height before and after the
+   status message appears. In a separate changed draft, verify Ctrl+O and Ctrl+Shift+D offer
+   the existing save/discard/cancel choices.

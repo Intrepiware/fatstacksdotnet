@@ -37,11 +37,11 @@ public sealed class JournalJourneyTests
         var profile = new ConnectionProfile(Guid.NewGuid(), "Stale selection", book.Settings);
         Assert.IsTrue((await store.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();
-        await desktop.WaitTextAsync("RegisterStatus", "1 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "1 shown");
         var grid = await desktop.WaitAsync("RegisterGrid");
         var row = grid.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem));
         ((SelectionItemPattern)row.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
-        await desktop.WaitTextAsync("SelectedJournalEntry", $"Journal entry {entry.EntryId}");
+        await desktop.WaitTextAsync("SelectedJournalEntry", $"Entry #{entry.EntryId}");
 
         Assert.IsTrue((await journal.DeleteAsync(new(1, entry.EntryId!.Value, entry.Version!, entry.OriginalLines))).IsSuccess);
         await desktop.InvokeAsync(action);
@@ -49,7 +49,7 @@ public sealed class JournalJourneyTests
         Assert.IsNull(desktop.Find("JournalEditor"));
         Assert.IsNull(desktop.Find("DeleteEntry"));
         await desktop.InvokeAsync("RefreshRegister");
-        await desktop.WaitTextAsync("RegisterStatus", "0 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "0 shown");
     }
 
     [TestMethod]
@@ -65,7 +65,7 @@ public sealed class JournalJourneyTests
         var profile = new ConnectionProfile(Guid.NewGuid(), "Journal walkthrough", book.Settings);
         Assert.IsTrue((await store.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();
-        await desktop.WaitTextAsync("RegisterStatus", "0 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "0 shown");
         await desktop.InvokeAsync("NewJournal");
         await FillAsync([("Bank", "1000", ""), ("Equity", "", "1000")]);
         var date = Value(await desktop.WaitAsync("AccountingDate"));
@@ -76,7 +76,7 @@ public sealed class JournalJourneyTests
         const string expenseDescription = "Lunch receipt";
         await desktop.SetAsync("JournalDescription", expenseDescription);
         await desktop.InvokeAsync("SaveJournal");
-        await desktop.WaitTextAsync("RegisterStatus", "2 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "2 shown");
         await SelectExpenseAsync();
         await desktop.InvokeAsync("EditJournal");
         await FillAsync([("Expense A", "30", ""), ("Bank", "", "30")]);
@@ -89,7 +89,7 @@ public sealed class JournalJourneyTests
         await desktop.InvokeAsync("EditJournal");
         await FillAsync([("Expense A", "30", ""), ("Bank", "", "30")]);
         await desktop.InvokeAsync("SaveJournal");
-        await desktop.WaitTextAsync("RegisterStatus", "2 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "2 shown");
         await SelectExpenseAsync();
         await desktop.InvokeAsync("DeleteJournal");
         Assert.IsTrue((await desktop.WaitAsync("CancelDelete")).Current.HasKeyboardFocus);
@@ -97,18 +97,18 @@ public sealed class JournalJourneyTests
         Assert.AreEqual(970m, await BankAsync());
         await desktop.InvokeAsync("DeleteJournal");
         await desktop.InvokeAsync("ConfirmDelete");
-        await desktop.WaitTextAsync("RegisterStatus", "1 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "1 shown");
         Assert.AreEqual(1000m, await BankAsync());
         await desktop.InvokeAsync("NewJournal");
         await desktop.InvokeAsync("AddJournalLine");
         await FillAsync([("Expense A", "20", ""), ("Expense B", "5", ""), ("Bank", "", "25")]);
         await desktop.SetAsync("JournalDescription", "Split");
         await desktop.InvokeAsync("SaveJournal");
-        await desktop.WaitTextAsync("RegisterStatus", "2 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "2 shown");
         Assert.AreEqual(975m, await BankAsync());
         desktop.Stop();
         await desktop.StartAsync();
-        await desktop.WaitTextAsync("RegisterStatus", "2 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "2 shown");
         Assert.AreEqual(975m, await BankAsync());
 
         static string Value(AutomationElement element) => ((ValuePattern)element.GetCurrentPattern(ValuePattern.Pattern)).Current.Value;
@@ -144,7 +144,7 @@ public sealed class JournalJourneyTests
                 .SingleAsync();
 
             await desktop.SetAsync("RegisterSearch", expenseDescription);
-            await desktop.WaitTextAsync("RegisterStatus", "1 transactions shown");
+            await desktop.WaitTextAsync("RegisterCount", "1 shown");
             var rowCondition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem);
             var selected = false;
             for (var attempt = 0; attempt < 100 && !selected; attempt++)
@@ -167,10 +167,10 @@ public sealed class JournalJourneyTests
             }
             Assert.IsTrue(selected, "The expense search returned one transaction, but its row could not be selected.");
 
-            await desktop.WaitTextAsync("SelectedJournalEntry", $"Journal entry {entryId}");
+            await desktop.WaitTextAsync("SelectedJournalEntry", $"Entry #{entryId}");
             await desktop.SetAsync("RegisterSearch", "");
-            await desktop.WaitTextAsync("RegisterStatus", "2 transactions shown");
-            await desktop.WaitTextAsync("SelectedJournalEntry", $"Journal entry {entryId}");
+            await desktop.WaitTextAsync("RegisterCount", "2 shown");
+            await desktop.WaitTextAsync("SelectedJournalEntry", $"Entry #{entryId}");
         }
         async Task<decimal> BankAsync()
         {

@@ -120,7 +120,8 @@ public sealed class RegisterJourneyTests
         await model.ReconcileAsync(model.Selected, 2);
         Assert.AreEqual(13L, writer.Request!.LineId);
         Assert.AreEqual((byte)2, writer.Request.Status);
-        Assert.AreEqual("Refresh the register.", model.ReconciliationError);
+        Assert.AreEqual("Refresh the register.", model.TransientStatus);
+        Assert.IsTrue(model.IsTransientError);
         Assert.AreEqual("Reconciling", model.Selected.Status);
         Assert.AreEqual(20m, model.Selected.Balance);
         Assert.IsFalse(model.HasSaveNotice);
@@ -602,7 +603,7 @@ public sealed class RegisterJourneyTests
         await model.RefreshAsync();
 
         Assert.AreEqual("BANKS", model.GroupTitle);
-        Assert.AreEqual($"{975m:N2} USD", model.Tree[0].BalanceLabel);
+        Assert.AreEqual($"{975m:N2}", model.Tree[0].BalanceLabel);
         CollectionAssert.AreEqual(new[] { "Bank", "Loan with Banks override" }, model.Tree.Select(node => node.Label).ToArray());
 
         await model.SelectAccountAsync(3, 10);

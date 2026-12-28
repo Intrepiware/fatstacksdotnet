@@ -41,7 +41,7 @@ public sealed class RegisterDesktopTests
         Assert.IsTrue((await new ProfileStore(desktop.ProfilePath) { Protector = new WindowsSecretProtector() }
             .SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();
-        await desktop.WaitTextAsync("RegisterStatus", "120 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "120 shown");
         var grid = await desktop.WaitAsync("RegisterGrid");
         var scroll = (ScrollPattern)grid.GetCurrentPattern(ScrollPattern.Pattern);
         scroll.SetScrollPercent(ScrollPattern.NoScroll, 60);
@@ -95,12 +95,12 @@ public sealed class RegisterDesktopTests
         var profile = new ConnectionProfile(Guid.NewGuid(), "Register walkthrough", book.Settings);
         Assert.IsTrue((await store.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();
-        await desktop.WaitTextAsync("RegisterStatus", "1 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "1 shown");
 
         await desktop.SetAsync("RegisterSearch", "no match");
-        await desktop.WaitTextAsync("RegisterStatus", "0 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "0 shown");
         await desktop.SetAsync("RegisterSearch", "CLOSED COUNTER");
-        await desktop.WaitTextAsync("RegisterStatus", "1 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "1 shown");
 
         var row = await desktop.WaitForDescendantAsync("RegisterGrid", new PropertyCondition(
             AutomationElement.ControlTypeProperty, ControlType.DataItem));

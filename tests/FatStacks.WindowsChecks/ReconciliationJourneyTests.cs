@@ -34,7 +34,7 @@ public sealed class ReconciliationJourneyTests
         Assert.IsTrue((await store.SaveAsync(new(1, [profile], profile.ProfileId))).IsSuccess);
         await desktop.StartAsync();
         const string first = "RegisterC_1", second = "RegisterC_2";
-        await desktop.WaitTextAsync("RegisterStatus", "2 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "2 shown");
         await desktop.InvokeAsync(first);
         await desktop.WaitTextAsync(first, "Reconciling");
         (await desktop.WaitEnabledAsync(first)).SetFocus();
@@ -66,10 +66,10 @@ public sealed class ReconciliationJourneyTests
 
         await book.ExecuteAsync("UPDATE dbo.JournalEntry SET UpdateDate=SYSUTCDATETIME() WHERE JournalEntryId=1;");
         await desktop.InvokeAsync(second);
-        await desktop.WaitTextAsync("ReconciliationError", "Refresh");
+        await desktop.WaitTextAsync("RegisterStatus", "This entry changed. Refresh the register");
         await desktop.WaitTextAsync(second, "Reconciling");
         await desktop.InvokeAsync("RefreshRegister");
-        await desktop.WaitTextAsync("RegisterStatus", "2 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "2 shown");
         var grid = await desktop.WaitAsync("RegisterGrid");
         var selection = ((SelectionPattern)grid.GetCurrentPattern(SelectionPattern.Pattern)).Current.GetSelection();
         Assert.HasCount(1, selection);

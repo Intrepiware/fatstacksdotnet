@@ -33,6 +33,73 @@ public sealed class WindowBehaviorTests
     private const string GridStyles = "Assets/DataGridStyles.xaml";
 
     [STATestMethod]
+    public void NestedAccountRowIsClickableAtTheRightEdgeOfTheRail()
+    {
+        var window = new MainWindow { Connections = null!, Startup = null!, Sessions = null! };
+        var tree = (TreeView)window.FindName("AccountTree");
+        ((Panel)tree.Parent).Children.Remove(tree);
+        tree.Resources.MergedDictionaries.Add(window.Resources);
+        var parent = new AccountNode(new(1, 1, null, "Interest", 10, 5, new(2000, 1, 1), null), "Interest", 0);
+        var account = new AccountNode(new(2, 1, 1, "Checking", 10, 5, new(2000, 1, 1), null), "Interest:Checking", 0);
+        parent.Children.Add(account);
+        var group = new AccountGroup(10, "Income", [parent]);
+        tree.ItemsSource = new[] { group };
+
+        var host = new Window { Content = tree, Width = 275, Height = 260, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            host.Show();
+            Pump();
+            var groupItem = (TreeViewItem)tree.ItemContainerGenerator.ContainerFromItem(group);
+            var parentItem = (TreeViewItem)groupItem.ItemContainerGenerator.ContainerFromItem(parent);
+            var accountItem = (TreeViewItem)parentItem.ItemContainerGenerator.ContainerFromItem(account);
+            var row = (Border)accountItem.Template.FindName("AccountRow", accountItem);
+            var right = row.TranslatePoint(new Point(row.ActualWidth, 0), tree).X;
+            Assert.AreEqual(tree.ActualWidth, right, 1.0);
+            var clickPoint = row.TranslatePoint(new Point(row.ActualWidth - 3, row.ActualHeight / 2), tree);
+            var hit = tree.InputHitTest(clickPoint) as Visual;
+            Assert.IsNotNull(hit);
+            Assert.IsTrue(ReferenceEquals(hit, row) || row.IsAncestorOf(hit), "The blank right side must hit the account row.");
+
+            account.IsSelected = true;
+            Pump();
+            Assert.AreSame(account, tree.SelectedItem);
+            Assert.AreNotEqual(Colors.Transparent, ((SolidColorBrush)row.Background).Color);
+        }
+        finally { host.Close(); }
+    }
+
+    [STATestMethod]
+    [DataRow("+ New entry")]
+    [DataRow("_Save")]
+    public void PrimaryButtonCaptionUsesTheButtonForeground(string content)
+    {
+        var resources = new ResourceDictionary
+        {
+            Source = new Uri("/FatStacks.Desktop;component/Assets/CommandButtons.xaml", UriKind.Relative)
+        };
+        var button = new Button { Content = content, Style = (Style)resources["PrimaryButton"] };
+        var host = new Window { Content = button, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            host.Show();
+            Pump();
+            var border = (Border)VisualTreeHelper.GetChild(button, 0);
+            var presented = VisualTreeHelper.GetChild(border.Child, 0);
+            var caption = presented is AccessText ? (TextBlock)VisualTreeHelper.GetChild(presented, 0) : (TextBlock)presented;
+            Assert.AreEqual(BaseValueSource.Style,
+                DependencyPropertyHelper.GetValueSource(caption, TextBlock.ForegroundProperty).BaseValueSource,
+                "The caption needs a style that takes precedence over the application's default text style.");
+            Assert.AreEqual(Colors.White, ((SolidColorBrush)caption.Foreground).Color);
+
+            button.IsEnabled = false;
+            Pump();
+            Assert.AreEqual(((SolidColorBrush)button.Foreground).Color, ((SolidColorBrush)caption.Foreground).Color);
+        }
+        finally { host.Close(); }
+    }
+
+    [STATestMethod]
     [DataRow(1.0)]
     [DataRow(1.5)]
     public void EntryDetailRowFitsTheAccountButton(double scale)
@@ -272,25 +339,6 @@ public sealed class WindowBehaviorTests
         Pump();
         Assert.IsTrue(closed);
         Assert.IsNull(model.Sessions.Active);
-    }
-
-    [STATestMethod]
-    public void SessionWarningCanBeDismissed()
-    {
-        var model = Model();
-        var window = new MainWindow
-        {
-            Connections = model,
-            Startup = new() { Store = new MemoryStore(), Sessions = model.Sessions },
-            Sessions = model.Sessions
-        };
-        var warning = (TextBlock)window.FindName("Warning");
-        warning.Text = "SQL certificate trust is not verified.";
-        var dismiss = (Button)window.FindName("DismissWarning");
-        dismiss.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.AreEqual("", warning.Text);
-        window.Close();
-        Pump();
     }
 
     [STATestMethod]

@@ -5,7 +5,8 @@ requirements. Use the source app's layout, spacing, colors, fonts, icons, and ke
 
 ## Connection and Setup
 
-Show the active friendly profile name and Book identity in the shell. On launch, attempt only
+Show the active book name and friendly profile name in a compact shell header. Place the
+Book ID with Copy, names, currency, time zone, and active account count in Book & Connection. On launch, attempt only
 the last successful profile. Keep a busy indicator and Cancel available. Missing or unusable
 profiles lead to the connection dialog. No fallback database or automatic setup is allowed.
 
@@ -17,7 +18,10 @@ new Book identity is explicit. Resolve unsaved edits with Save, Discard, or Canc
 
 Show a visible non-blocking warning for plaintext SQL transport or unverified certificate trust,
 including self-signed/expired certificate cases. Use TLS when available. These warnings need no
-confirmation. The shell warning has a Dismiss button. Connection test warnings remain available
+confirmation. Use a persistent amber corner button for active-session warnings and an information button for
+a healthy session. The button opens the non-modal Book & Connection popover above the status strip.
+The trigger, Close, an outside click, and Escape dismiss the popover. Testing another profile
+must keep the active session’s warning intact. Connection test warnings remain available
 in the connection dialog. Authentication and unusable protocol errors still fail the connection. Schema
 version failure is fatal to activation and leaves the dialog available (FR-030/032).
 
@@ -40,15 +44,21 @@ Closing a dialog must not close its owner or save its draft.
 Retain the account rail, group tabs, split layout, dense alternating register rows, details area,
 and default/minimum sizes from P01–P10. Show explicit currency. Preserve valid selection by
 account and entry ID after refresh. Cancel obsolete searches and reject previous-session results.
-Keep the UI responsive during reads and writes.
+Extend each account row's click target and selection highlight to the right edge of the rail
+viewport. Keep the expand/collapse control separate from account selection.
+Keep the UI responsive during reads and writes. Use File for Connections, Disconnect, and Exit,
+Entry for New, Edit, and Delete, View for Reload and Search, and Book for account and security
+setup, holdings, and book settings. Put register shortcuts beside Last 90 days, the shown count,
+and search on one command bar. Show operational feedback in the fixed-height bottom strip,
+which stays quiet when idle. Place the entry ID at the right of the details summary.
 
 The register's Payee / Description column and selected-entry summary display payee in normal
 text, followed by an em dash and italic description when both are present. Payee-only and
 description-only entries display their available text without an empty separator. Keep dense
 single-line rows, ellipsis for overflow, and a tooltip/accessibility name with the full summary.
 
-Retain Payment and Deposit headings. Their tooltips explain selected-account credit and debit
-movements. Details and editor use explicit Debit/Credit labels. Current and running balances use
+Show Counter-Account and the selected posting’s Debit and Credit in the register, matching
+the details and editor order. The account header labels the current balance with the book currency. Current and running balances use
 complete applicable history; search changes visible rows only. Closed accounts remain reachable
 from details and contribute to totals.
 
@@ -90,7 +100,7 @@ When a posting field fails validation or contains unparseable amount text, mark 
 render that row's line number as a solid red pill badge with white text so error identification
 does not rely on color alone. When an edit to a Cleared or Reconciling line would reset it to
 Uncleared, style that row's line number in bold amber (`#A16207`) in addition to showing the
-yellow reset warning banner. As the user edits and fixes invalid fields, dates, or unbalanced
+inline reset warning beside Add posting. The badge and C control tooltips explain the reset. As the user edits and fixes invalid fields, dates, or unbalanced
 totals, immediately clear the resolved error messages and inline error markers.
 
 While either journal date input is focused, `-` subtracts one day, `+` adds one day, and
@@ -107,7 +117,10 @@ decimal places on focus loss. Leave empty, invalid, and nonzero excess-precision
 validation can report it; formatting must not round away financial errors. Cancel does not save.
 Disable repeat submission while a journal write is pending.
 A failed or conflicting save retains the draft. Show success only after commit is confirmed.
-Show which reconciled lines reset after a financial edit.
+Show a concise reset count after Save and Continue and retain affected line details in the tooltip.
+Use a primary Save button, an Optional bank posting date placeholder, and a book-currency pill.
+Include the book name in the editor window title. The editor keeps draft-aware book switching
+and disconnect on Ctrl+O and Ctrl+Shift+D, with shortcuts listed in its heading tooltip.
 
 Delete shows date, description, all lines, and reconciliation states. Cancel has initial focus.
 After confirmed deletion, refresh balances and preserve any selection that is still valid.

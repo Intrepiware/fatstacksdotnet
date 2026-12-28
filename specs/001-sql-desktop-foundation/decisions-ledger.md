@@ -681,3 +681,13 @@ Retain Run 4, T146 and the US3 owner closeout. The revised selection colors and 
 read cancellation require interactive Windows checks. Earlier package launch evidence
 does not cover this candidate. Keep acceptance open for the [remaining checks](validation/acceptance.md),
 including the owner’s first-book walkthrough and packaged restart.
+
+## 2026-12-25 — Adopt Option 01 for the desktop shell and journal editor
+
+Adopt the revised menu and register command bar, compact book/profile header, and bottom-right
+Book & Connection popover. Keep SQL transport warnings visible for the active session through
+the corner indicator. Use the bottom strip and inline editor cues for reconciliation feedback.
+
+Supersede the earlier Payment and Deposit label choice with Debit and Credit, in the same order
+as the editor and entry details. Label the other side Counter-Account and add payee to the
+existing search. Balance calculations continue to use all applicable history.

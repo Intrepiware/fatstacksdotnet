@@ -403,12 +403,31 @@ public sealed class JournalEditorViewModelTests
     {
         var model = Editor(new FakeJournal());
         var window = new FatStacks.Desktop.Views.JournalEditorWindow(model);
+        // Match the desktop's implicit text box height without starting its application.
+        var textBoxType = typeof(System.Windows.Controls.TextBox);
+        window.Resources[textBoxType] = new System.Windows.Style(textBoxType)
+        {
+            Setters =
+            {
+                new System.Windows.Setter(System.Windows.FrameworkElement.HeightProperty, 32d),
+                new System.Windows.Setter(System.Windows.FrameworkElement.MinHeightProperty, 32d)
+            }
+        };
         try
         {
             window.Show();
             Pump();
             System.Windows.Controls.TextBox Input(string id) => Descendants(window).OfType<System.Windows.Controls.TextBox>().Single(x => System.Windows.Automation.AutomationProperties.GetAutomationId(x) == id);
             var debit = Input(model.Lines[0].DebitControlId);
+            var account = Input(model.Lines[0].AccountControlId);
+            var accountLayout = (System.Windows.Controls.Grid)System.Windows.Media.VisualTreeHelper.GetParent(account);
+            var toggle = accountLayout.Children.OfType<System.Windows.Controls.Button>().Single();
+            foreach (var control in new System.Windows.FrameworkElement[] { account, toggle })
+            {
+                Assert.AreEqual(debit.TranslatePoint(new(0, 0), window).Y, control.TranslatePoint(new(0, 0), window).Y, 0.5,
+                    "Both parts of the account picker must start at the top edge of the amount field.");
+                Assert.AreEqual(debit.ActualHeight, control.ActualHeight, 0.5, "Both parts must fit the height of the amount field.");
+            }
             var total = (System.Windows.Controls.TextBlock)window.FindName("DebitFooting");
             void CheckEdge()
             {
@@ -542,7 +561,8 @@ public sealed class JournalEditorViewModelTests
             model.Lines[0].Debit = "26";
             Pump();
             Assert.IsTrue(warning.IsVisible);
-            StringAssert.Contains(warning.Text, "Line 1 (Bank)");
+            Assert.AreEqual("Resets to Uncleared on save: #1", warning.Text);
+            StringAssert.Contains((string)((System.Windows.Controls.Border)warning.Parent).ToolTip, "Line 1 (Bank)");
             model.Lines[0].Debit = "25";
             Pump();
             Assert.IsFalse(warning.IsVisible);

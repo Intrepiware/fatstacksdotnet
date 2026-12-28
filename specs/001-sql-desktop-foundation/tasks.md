@@ -786,3 +786,11 @@ Use isolated synthetic books for Windows and SQL checks. Carry forward the owner
 ## Phase 25: Convergence
 
 - [X] T159 [US3] HIGH — F83. Execute the current Windows journal failure/retry and date-input checks. Run `WindowBehaviorTests.JournalCloseShortcutRespectsPendingSaveAndDoesNotSubmitAgain`, `JournalEditorViewModelTests.DateShortcutTextInputUpdatesBothPickersAndRecoversInvalidText`, and `DateShortcutsCrossMonthYearAndLeapDayWithoutChangingTheOtherDate` on an interactive Windows desktop. Verify the failed pending save retains the draft and a close attempt does not submit a duplicate; verify `-`, `+`, and `T` affect only the focused date field, retain invalid text for correction, and respect calendar boundaries. Record per-test results against the current candidate in `validation/acceptance.md`; distinguish compilation from execution per FR-016/017/019, SC-004, US3/AC9 and US3/AC14 (partial).
+
+## Option 01 desktop redesign
+
+- [x] Apply the compact shell and editor design, with live menu actions, register command bar,
+  Book & Connection popover, and inline reconciliation reset feedback (FR-003/009/023/030).
+- [x] Add payee to register search and display Debit, Credit, and Counter-Account (FR-009/011).
+- [ ] Verify the popover, command routing, and register and editor layout on interactive Windows
+  using the Option 01 checks in [validation/ui-parity.md](validation/ui-parity.md).

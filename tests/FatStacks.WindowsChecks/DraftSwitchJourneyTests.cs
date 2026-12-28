@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows.Automation;
 using FatStacks.Core.Calendar;
 using FatStacks.Core.Connections;
@@ -39,7 +40,7 @@ public class DraftSwitchJourneyTests
         var b = new ConnectionProfile(Guid.NewGuid(), "Second book", second.Settings);
         Assert.IsTrue((await profiles.SaveAsync(new(1, [a, b], a.ProfileId))).IsSuccess);
         await desktop.StartAsync();
-        await desktop.WaitTextAsync("RegisterStatus", "1 transactions shown");
+        await desktop.WaitTextAsync("RegisterCount", "1 shown");
         var row = await desktop.WaitForDescendantAsync("RegisterGrid",
             new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem));
         ((SelectionItemPattern)row.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
@@ -47,9 +48,8 @@ public class DraftSwitchJourneyTests
         await desktop.SetAsync("JournalDescription", "Amended");
         if (choice == "Failed save")
             await first.ExecuteAsync("UPDATE dbo.JournalEntry SET UpdateDate = SYSUTCDATETIME()");
-        var menu = await desktop.WaitEnabledAsync("EditorBookMenu");
-        ((ExpandCollapsePattern)menu.GetCurrentPattern(ExpandCollapsePattern.Pattern)).Expand();
-        await desktop.InvokeAsync(disconnect ? "EditorDisconnect" : "EditorSwitch");
+        (await desktop.WaitEnabledAsync("JournalDescription")).SetFocus();
+        PressBookShortcut(disconnect);
         if (!disconnect)
         {
             await desktop.SelectProfileAsync("Second book");
@@ -66,14 +66,31 @@ public class DraftSwitchJourneyTests
         {
             await desktop.WaitEnabledAsync("JournalDescription");
             await desktop.WaitValueAsync("JournalDescription", "Amended");
-            await desktop.WaitTextAsync("ActiveBook", "First book");
+            await desktop.WaitTextAsync("ActiveProfile", "First book");
             if (choice == "Failed save")
                 await desktop.WaitTextAsync("JournalStatus", "changed");
         }
         else
-            await desktop.WaitTextAsync("ActiveBook", "Second book");
+            await desktop.WaitTextAsync("ActiveProfile", "Second book");
         Assert.AreEqual(choice == "Save" ? "Amended" : "Original", (await repo.LoadAsync(entry.Value!.Entry.EntryId!.Value))!.Description);
         await using var db = new BookDatabase(second.Settings).CreateContext();
         Assert.AreEqual(0, await db.JournalEntries.CountAsync());
     }
+
+    private static void PressBookShortcut(bool disconnect)
+    {
+        const byte control = 0x11, shift = 0x10;
+        var key = disconnect ? (byte)'D' : (byte)'O';
+        KeyEvent(control, 0, 0, UIntPtr.Zero);
+        if (disconnect)
+            KeyEvent(shift, 0, 0, UIntPtr.Zero);
+        KeyEvent(key, 0, 0, UIntPtr.Zero);
+        KeyEvent(key, 0, 2, UIntPtr.Zero);
+        if (disconnect)
+            KeyEvent(shift, 0, 2, UIntPtr.Zero);
+        KeyEvent(control, 0, 2, UIntPtr.Zero);
+    }
+
+    [DllImport("user32.dll", EntryPoint = "keybd_event")]
+    private static extern void KeyEvent(byte key, byte scanCode, uint flags, UIntPtr extraInfo);
 }

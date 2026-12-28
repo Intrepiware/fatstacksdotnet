@@ -15,13 +15,14 @@ public sealed class SessionTests
     [TestMethod]
     public async Task CancelPreservesActiveButFailedSwitchDisconnects()
     {
-        var sql = new FakeConnection();
+        var sql = new FakeConnection { Warnings = ["SQL certificate trust is not verified."] };
         var store = new MemoryStore();
         var session = new BookSessionCoordinator { Connections = sql, Profiles = store };
         await session.SwitchAsync(Profile("A"), Discard, Saved);
         var first = session.Active!;
         await session.SwitchAsync(Profile("B"), () => Task.FromResult(UnsavedDecision.Cancel), Saved);
         Assert.AreSame(first, session.Active);
+        CollectionAssert.AreEqual(sql.Warnings.ToArray(), first.Warnings.ToArray());
         sql.Fail = true;
         await session.SwitchAsync(Profile("B"), Discard, Saved);
         Assert.IsNull(session.Active);
@@ -51,6 +52,7 @@ public sealed class SessionTests
         Assert.IsTrue(result.IsSuccess);
         Assert.IsNotNull(session.Active);
         Assert.AreEqual(1, result.Warnings!.Count);
+        CollectionAssert.AreEqual(result.Warnings.ToArray(), session.Active.Warnings.ToArray());
     }
     [TestMethod]
     public async Task CancelPendingOpenLeavesDisconnected()
@@ -148,6 +150,7 @@ public sealed class SessionTests
 
     private sealed class FakeConnection : IBookConnectionService
     {
+        public IReadOnlyList<string> Warnings { get; init; } = [];
         public bool Fail
         {
             get; set;
@@ -161,7 +164,7 @@ public sealed class SessionTests
         {
             if (Wait)
                 await Task.Delay(Timeout.Infinite, cancellationToken);
-            return Fail ? OperationResult<BookInfo>.Fail("Cannot open.") : OperationResult<BookInfo>.Success(new(Guid.NewGuid(), profile.FriendlyName, "USD", "UTC"));
+            return Fail ? OperationResult<BookInfo>.Fail("Cannot open.") : OperationResult<BookInfo>.Success(new(Guid.NewGuid(), profile.FriendlyName, "USD", "UTC"), Warnings);
         }
     }
     private sealed class MemoryStore : IProfileStore

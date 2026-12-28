@@ -48,7 +48,8 @@ BEGIN
     FROM Running r
     LEFT JOIN CounterLabels c ON c.JournalEntryId=r.JournalEntryId
     WHERE r.AccountingDate>=@Cutoff
-      AND (@SearchText=N'' OR CHARINDEX(@SearchText,r.Description COLLATE Latin1_General_100_CI_AS)>0
+      AND (@SearchText=N'' OR CHARINDEX(@SearchText,r.Payee COLLATE Latin1_General_100_CI_AS)>0
+           OR CHARINDEX(@SearchText,r.Description COLLATE Latin1_General_100_CI_AS)>0
            OR c.MatchesSearch=1)
     ORDER BY r.AccountingDate,r.JournalEntryId,r.LineOrder;
 END;

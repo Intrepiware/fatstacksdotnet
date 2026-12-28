@@ -70,14 +70,14 @@ Create each fixture in an isolated book or reset the test database between cases
 | Case | Expected result |
 |---|---|
 | Bank opening: debit Bank 1,000; credit Equity 1,000 | Bank +1,000; Equity -1,000 |
-| Expense after opening: debit Expense 25; credit Bank 25 | Bank 975; Expense +25; Payment 25 in Bank |
-| Salary after expense: debit Bank 500; credit Income 500 | Bank 1,475; Income -500; Deposit 500 |
+| Expense after opening: debit Expense 25; credit Bank 25 | Bank 975; Expense +25; Credit 25 in Bank |
+| Salary after expense: debit Bank 500; credit Income 500 | Bank 1,475; Income -500; Debit 500 in Bank |
 | Card payment: debit Card 100; credit Bank 100 | Card movement +100; Bank movement -100 |
 | Split: debit Expense A 20, Expense B 5; credit Bank 25 | All three lines retained; total debit = total credit |
 | Edit expense 25 to 30, then delete it | Bank decreases by another 5, then regains 30; no leftover lines |
 | Old opening outside 90 days plus recent expense | Recent running balance includes the old opening |
-| Search hides an earlier row | Retained rows keep their original running balances |
-| Multiple selected-account lines net to zero | One row per posting in LineOrder, with individual Payment or Deposit and all details retained |
+| Search by payee, description, or counter-account hides an earlier row | Retained rows keep their original running balances |
+| Multiple selected-account lines net to zero | One row per posting in LineOrder, with each Debit or Credit and all details retained |
 | Equal dates across restart | Order remains AccountingDate then JournalEntryId |
 
 Test all five classes and all account types. Rename parents and close accounts. Verify history,

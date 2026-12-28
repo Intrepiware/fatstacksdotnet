@@ -70,6 +70,8 @@ public sealed class JournalLineViewModel : ObservableObject
             {
                 Changed(nameof(IsEvenRow));
                 Changed(nameof(Name));
+                Changed(nameof(ResetToolTip));
+                Changed(nameof(StatusToolTip));
             }
         }
     }
@@ -173,8 +175,14 @@ public sealed class JournalLineViewModel : ObservableObject
         Changed(nameof(Status));
         Changed(nameof(StatusName));
         Changed(nameof(StatusSymbol));
+        Changed(nameof(ResetToolTip));
+        Changed(nameof(StatusToolTip));
     }
     public string StatusName => ReconciliationStatusFormatter.GetName(Status);
+    public string? ResetToolTip => WillReset && Original is { } original
+        ? $"Was {ReconciliationStatusFormatter.GetName(original.Status)} · Saving resets line {LineNumber} to Uncleared."
+        : null;
+    public string StatusToolTip => ResetToolTip is { } reset ? $"Uncleared · {reset}" : StatusName;
     public string StatusSymbol => Status switch { 1 => "R", 2 => "✓", _ => "" };
     public string Name => $"Line {LineNumber}: posting to {(AccountText.Length == 0 ? "unselected account" : AccountText)}";
 }
@@ -275,7 +283,24 @@ public sealed class JournalEditorViewModel : ObservableObject
     }
     private string status = ""; public string Status
     {
-        get => status; private set => Set(ref status, value);
+        get => status;
+        private set
+        {
+            Set(ref status, value);
+            StatusDetail = null;
+        }
+    }
+    private string? statusDetail;
+    public string? StatusDetail
+    {
+        get => statusDetail;
+        private set => Set(ref statusDetail, value);
+    }
+    private string resetHint = "";
+    public string ResetHint
+    {
+        get => resetHint;
+        private set => Set(ref resetHint, value);
     }
     private string resetWarning = ""; public string ResetWarning
     {
@@ -392,10 +417,10 @@ public sealed class JournalEditorViewModel : ObservableObject
     {
         foreach (var line in Lines)
             line.WillReset = ChangesReconciledLine(line);
-        var changed = Lines.Select((line, index) => (line, index)).Where(x => ChangesReconciledLine(x.line))
-            .Select(x => $"Line {x.index + 1} ({(x.line.AccountText.Length > 0 ? x.line.AccountText : suggestions.FirstOrDefault(a => a.Id == x.line.Original!.AccountId)?.Path ?? "Unavailable account")})")
-            .ToArray();
-        ResetWarning = changed.Length == 0 ? "" : $"Saving will reset to Uncleared: {string.Join("; ", changed)}.";
+        var changed = Lines.Where(line => line.WillReset).ToArray();
+        ResetHint = changed.Length == 0 ? "" : $"Resets to Uncleared on save: {string.Join(", ", changed.Select(line => $"#{line.LineNumber}"))}";
+        var labels = changed.Select(line => $"Line {line.LineNumber} ({(line.AccountText.Length > 0 ? line.AccountText : suggestions.FirstOrDefault(a => a.Id == line.Original!.AccountId)?.Path ?? "Unavailable account")})");
+        ResetWarning = changed.Length == 0 ? "" : $"Saving will reset to Uncleared: {string.Join("; ", labels)}.";
     }
     private static bool ChangesReconciledLine(JournalLineViewModel line)
     {
@@ -570,7 +595,9 @@ public sealed class JournalEditorViewModel : ObservableObject
             }
             HasSaveError = false;
             LastSaved = result.Value;
-            Status = JournalSaveNotice.Describe(result.Value, accounts);
+            Status = JournalSaveNotice.Summarize(result.Value);
+            if (result.Value.ResetLineIds.Count > 0)
+                StatusDetail = JournalSaveNotice.Describe(result.Value, accounts);
             if (continueEntry)
                 Initialize(null, accounts, Currency, request.AccountingDate);
             else if (closeAfterSave)

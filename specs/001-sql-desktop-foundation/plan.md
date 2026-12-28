@@ -107,7 +107,8 @@ reference folder at runtime. Exclude the Beancount parser and file writers.
 | One session object with captured book identity | FR-003/004; delayed reads could update a different book | Cancel old reads; reject results whose session object is no longer active; finish writes before switching |
 | Three production projects | Principle I; review R01 | UI, business rules/contracts, and storage boundaries |
 | Journal save/delete procedures | FR-015/017/018/025; a partial or incorrect multi-line change affects financial history; owner supports this boundary | Validate complete entries and affected security history within one SQL transaction |
-| Register read procedure | FR-010/011; filtering before balance calculation gives wrong balances | Calculate full-history running balances before date/search filters |
+| Register read procedure | FR-010/011; filtering before balance calculation gives wrong balances | Calculate full-history running balances before date and payee/description/counter-account filters |
+| Option 01 desktop redesign | FR-003/009/011/023/030 | Reorganize the shell and editor, expose session warnings in Book & Connection, and show status feedback without changing grid height |
 | EF reconciliation transaction | FR-017/021; a line update must preserve money and detect stale data | Change one status and touch the header version atomically |
 | Journal and line rowversions | FR-017; independent line changes must not be overwritten | Journal records only; compare loaded versions before edits/deletes/status changes |
 | Serializable transaction for journal save/delete | FR-017/025; history checks can become stale during a write | Protect checked rows and affected holding ranges until commit; no custom lock service |
